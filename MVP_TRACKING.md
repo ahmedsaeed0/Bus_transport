@@ -38,9 +38,32 @@ The remaining gaps are mostly environment alignment and deeper polish: PostgreSQ
 - StudentsResource has the requested filters: application status, payment status, university, branch, area, driver, study period, and service type.
 - Basic Filament dashboard stats widget exists.
 - Student web auth UI exists with shared `layouts/app.blade.php`, designed login, OTP, and student home pages.
+- Student dashboard now includes the application form after OTP: university, branch, study period, service type, area, address, live map location, landmark image upload, notes, and submit-to-pending flow.
+- Student-facing Blade layout is now mobile responsive with safe viewport settings, sticky compact header, single-column mobile forms, larger tap targets, mobile-friendly map height, and corrected Arabic text.
+- Student web application saving is covered by feature tests, including saving student data and rejecting a branch that does not belong to the selected university.
+- Students with an existing saved application now see the saved application summary after login and cannot create or overwrite another application by submitting the form again.
+- Student landmark images are stored on the public disk and `public/storage` is linked.
+- Admin web login UI exists at `/admin/login` with a normal Laravel form that redirects into Filament after successful login.
+- Filament public assets have been published to `public/css/filament`, `public/js/filament`, and `public/fonts/filament`.
 - Web OTP flow shows the debug OTP on the verification page in local development.
+- Student web auth now distinguishes existing accounts from new registrations by phone number, and existing students keep their saved application data after login.
+- Student login and registration are now separate flows: login rejects unregistered phone numbers, and registration rejects already registered phone numbers.
+- Web auth distinction is covered by feature tests for existing-account login and new-account registration.
 - Student web registration creates a safe placeholder email automatically for phone-only signup.
 - Filament panel access is restricted to admin/accountant roles or admin user type.
+- Filament Students section is localized in Arabic: columns, filters, form labels, actions, status options, payment options, study periods, and service types.
+- Filament Students table now uses a direct public storage URL for landmark images and groups row actions under one Arabic `الإجراءات` button to avoid crowded rows.
+- Filament Payments form now selects students by `student name - phone number`, supports search by name/phone, and shows the receiver name instead of raw numeric IDs.
+- Filament Drivers create/edit now manages a real driver user with name, phone number, and password for future app login.
+- Filament student approval now collects driver assignment and payment details in one approval modal, then approves the application, assigns the driver, marks payment as paid, and creates a payment record together.
+- Driver API now exposes `/api/v1/driver/trips` to list assigned approved/paid students by period and direction, ordered by nearest pickup point from the driver's current location, with route details and distance.
+- Driver trip status updates now store the correct trip direction for outbound and return actions instead of always using outbound.
+- Transport periods are now dynamic: admins can manage names, morning/evening type, outbound time, return time, active state, and sort order from Filament.
+- Student registration now displays active transport periods from the database instead of fixed morning/evening options, while keeping the old `study_period` value synced for backward compatibility.
+- Public API exposes `/api/v1/transport-periods` for mobile apps to load the same active period list.
+- API handoff documentation added in `API_DOCUMENTATION.md`, covering auth, reference data, student application, driver trips, trip statuses, and recommended mobile flow.
+- Driver-only mobile handoff documentation added in `DRIVER_APP_API.md`, focused only on driver auth, vehicle, ordered trips, and trip status updates.
+- Local/testing OTP shortcut added: code `00000` verifies student and driver OTP flows without SMS provider, and Postman driver collection uses it by default.
 - API Resources exist for students, vehicles, payments, and trip statuses.
 - Spatie permission middleware is registered and management/admin API routes are protected by permissions.
 - Basic feature tests exist for OTP, student application, and driver assignment.

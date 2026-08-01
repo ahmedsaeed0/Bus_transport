@@ -20,6 +20,16 @@ class VehicleResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
+    protected static ?string $modelLabel = 'مركبة';
+
+    protected static ?string $pluralModelLabel = 'المركبات';
+
+    protected static ?string $navigationLabel = 'المركبات';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'إدارة التشغيل';
+
+    protected static ?int $navigationSort = 3;
+
     protected static ?string $recordTitleAttribute = 'plate_number';
 
     public static function form(Schema $schema): Schema

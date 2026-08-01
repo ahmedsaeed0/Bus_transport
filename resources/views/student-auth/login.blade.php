@@ -1,64 +1,54 @@
 @extends('layouts.app')
 
-@section('title', 'دخول الطالبات')
+@section('title', 'تسجيل الدخول')
+@section('topbar-sub', 'تسجيل دخول الطالبات')
+
+@section('topbar-actions')
+    <a class="btn btn--quiet" href="{{ route('student.register') }}">إنشاء حساب</a>
+@endsection
 
 @section('content')
-    <section class="hero">
-        <div class="hero-copy">
-            <div class="eyebrow">دخول سريع برقم الهاتف</div>
-            <h1>رحلتك للجامعة تبدأ من هنا.</h1>
-            <p class="lead">
-                سجلي دخولك أو أنشئي حساب جديد بنفس الخطوة. اكتبي رقم الهاتف، استلمي رمز التحقق، وبعدها يفتح لك البرنامج مباشرة.
-            </p>
-            <div class="stats">
-                <div class="stat">
-                    <strong>OTP</strong>
-                    <span>تحقق آمن وسريع</span>
-                </div>
-                <div class="stat">
-                    <strong>24/7</strong>
-                    <span>متابعة الطلبات</span>
-                </div>
-                <div class="stat">
-                    <strong>Admin</strong>
-                    <span>إدارة من لوحة التحكم</span>
+    <div class="wrap wrap--narrow auth">
+        <div class="auth__inner">
+            <div class="page-head">
+                <h1>تسجيل الدخول</h1>
+                <p>أدخلي رقم الجوال المسجل، ونرسل لكِ رمز تحقق لمرة واحدة.</p>
+            </div>
+
+            <div class="card">
+                <div class="card__body">
+                    @include('partials.flash')
+
+                    <form method="post" action="{{ route('student.login.otp.request') }}">
+                        @csrf
+
+                        <div class="field">
+                            <label class="label" for="phone">رقم الجوال</label>
+                            <input
+                                class="input"
+                                id="phone"
+                                name="phone"
+                                type="tel"
+                                inputmode="tel"
+                                dir="ltr"
+                                value="{{ old('phone') }}"
+                                placeholder="05xxxxxxxx"
+                                required
+                                autofocus
+                                autocomplete="tel">
+                            <div class="hint">سيصلكِ الرمز على هذا الرقم، ولا تحتاجين كلمة مرور.</div>
+                        </div>
+
+                        <button class="btn btn--primary btn--block" type="submit">إرسال رمز الدخول</button>
+                    </form>
+
+                    <div class="divider">أو</div>
+
+                    <a class="btn btn--ghost btn--block" href="{{ route('student.register') }}">
+                        ليس لديكِ حساب؟ إنشاء حساب جديد
+                    </a>
                 </div>
             </div>
         </div>
-
-        <div class="card">
-            <h2>تسجيل دخول أو حساب جديد</h2>
-            <p>لو الرقم موجود بندخلك مباشرة، ولو جديد بننشئ الحساب تلقائيًا بعد التحقق.</p>
-
-            @if ($errors->any())
-                <div class="alert error">
-                    @foreach ($errors->all() as $error)
-                        <div>{{ $error }}</div>
-                    @endforeach
-                </div>
-            @endif
-
-            @if (session('status'))
-                <div class="alert success">{{ session('status') }}</div>
-            @endif
-
-            <form method="post" action="{{ route('student.otp.request') }}">
-                @csrf
-
-                <div class="field">
-                    <label for="name">الاسم</label>
-                    <input id="name" name="name" type="text" value="{{ old('name') }}" placeholder="مثال: سارة أحمد">
-                </div>
-
-                <div class="field">
-                    <label for="phone">رقم الهاتف</label>
-                    <input id="phone" name="phone" type="text" value="{{ old('phone') }}" placeholder="09xxxxxxxx" required autofocus>
-                </div>
-
-                <button class="button" type="submit">إرسال رمز التحقق</button>
-            </form>
-
-            <div class="hint">للدخول للوحة التحكم اضغط زر “لوحة التحكم” أعلى الصفحة.</div>
-        </div>
-    </section>
+    </div>
 @endsection

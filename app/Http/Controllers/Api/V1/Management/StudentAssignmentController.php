@@ -19,11 +19,12 @@ class StudentAssignmentController extends Controller
             return response()->json(['message' => 'Driver has no vehicle assigned.'], 422);
         }
 
-        $currentCount = Student::query()
-            ->where('driver_id', $driver->id)
-            ->count();
+        // السائق يخدم جامعة واحدة
+        if ($driver->university_id !== $student->university_id) {
+            return response()->json(['message' => 'Driver belongs to a different university.'], 422);
+        }
 
-        if ($currentCount >= $driver->vehicle->capacity) {
+        if (! $driver->hasCapacityFor($student->id)) {
             return response()->json(['message' => 'Vehicle capacity reached.'], 422);
         }
 

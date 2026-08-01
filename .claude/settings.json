@@ -1,0 +1,41 @@
+{
+  "env": {
+    "PHP_BIN": "C:\\laragon\\bin\\php\\php-8.3.30-Win32-vs16-x64\\php.exe",
+    "PHP_BIN_84": "C:\\laragon\\bin\\php\\php-8.4-nts-x64\\php.exe",
+    "COMPOSER_BIN": "C:\\composer\\composer.bat"
+  },
+  "permissions": {
+    "allow": [
+      "PowerShell(php artisan test:*)",
+      "PowerShell(php artisan route:list:*)",
+      "PowerShell(php artisan about:*)",
+      "PowerShell(php artisan migrate:status:*)",
+      "PowerShell(php artisan optimize:clear:*)",
+      "PowerShell(php artisan config:clear:*)",
+      "PowerShell(php artisan view:clear:*)",
+      "PowerShell(php vendor/bin/pint:*)",
+      "PowerShell(php -v)",
+      "PowerShell(php -l:*)",
+      "PowerShell(& $env:PHP_BIN artisan test:*)",
+      "PowerShell(& $env:PHP_BIN artisan route:list:*)",
+      "PowerShell(& $env:PHP_BIN vendor/bin/pint:*)",
+      "Bash(php artisan test:*)",
+      "Bash(php artisan route:list:*)",
+      "Bash(php vendor/bin/pint:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git branch:*)",
+      "Bash(npm run build:*)"
+    ],
+    "deny": [
+      "PowerShell(php artisan migrate:fresh:*)",
+      "PowerShell(php artisan db:wipe:*)",
+      "Bash(php artisan migrate:fresh:*)",
+      "Bash(php artisan db:wipe:*)",
+      "Bash(git add -A:*)",
+      "Bash(git commit -a:*)"
+    ]
+  }
+}

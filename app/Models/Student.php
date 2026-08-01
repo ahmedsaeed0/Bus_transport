@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Enums\ApplicationStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\ServiceType;
-use App\Enums\StudyPeriod;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -18,7 +17,6 @@ class Student extends Model
         'university_branch_id',
         'area_id',
         'driver_id',
-        'study_period',
         'service_type',
         'address',
         'latitude',
@@ -31,7 +29,6 @@ class Student extends Model
     ];
 
     protected $casts = [
-        'study_period' => StudyPeriod::class,
         'service_type' => ServiceType::class,
         'latitude' => 'decimal:7',
         'longitude' => 'decimal:7',

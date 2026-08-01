@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Students;
 
+use App\Enums\ServiceType;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreStudentRequest extends FormRequest
 {
@@ -17,8 +19,7 @@ class StoreStudentRequest extends FormRequest
             'university_id' => ['required', 'integer', 'exists:universities,id'],
             'university_branch_id' => ['required', 'integer', 'exists:university_branches,id'],
             'area_id' => ['required', 'integer', 'exists:areas,id'],
-            'study_period' => ['required', 'in:morning,evening'],
-            'service_type' => ['required', 'in:outbound,return,round_trip'],
+            'service_type' => ['required', Rule::in(array_column(ServiceType::cases(), 'value'))],
             'address' => ['required', 'string'],
             'latitude' => ['required', 'numeric'],
             'longitude' => ['required', 'numeric'],

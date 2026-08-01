@@ -32,7 +32,6 @@ class TripStatusController extends Controller
                 ],
                 [
                     'driver_id' => $student->driver_id,
-                    'period' => $request->string('period'),
                     'status' => $request->string('status'),
                     'notes' => $request->input('notes'),
                     'updated_by' => auth()->id(),

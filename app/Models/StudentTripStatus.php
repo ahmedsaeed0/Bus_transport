@@ -14,7 +14,6 @@ class StudentTripStatus extends Model
         'driver_id',
         'trip_date',
         'direction',
-        'period',
         'status',
         'notes',
         'updated_by',

@@ -49,6 +49,24 @@ class DriverAuthController extends Controller
 
     public function verifyOtp(DriverVerifyOtpRequest $request): JsonResponse
     {
+        if ($this->isTestingOtp($request->string('otp')->toString())) {
+            $user = User::query()->where('phone', $request->string('phone'))->first();
+
+            if (! $user || $user->user_type !== UserType::Driver || ! $user->driver) {
+                return response()->json(['message' => 'Driver account not found.'], 404);
+            }
+
+            $user->forceFill([
+                'phone_verified_at' => $user->phone_verified_at ?? now(),
+            ])->save();
+
+            return response()->json([
+                'message' => 'Phone verified successfully.',
+                'token' => $user->createToken('driver-api')->plainTextToken,
+                'user' => $user,
+            ]);
+        }
+
         $otp = OtpCode::query()
             ->where('phone', $request->string('phone'))
             ->where('purpose', OtpPurpose::DriverLogin)
@@ -94,5 +112,10 @@ class DriverAuthController extends Controller
         $request->user()?->currentAccessToken()?->delete();
 
         return response()->json(['message' => 'Logged out successfully.']);
+    }
+
+    private function isTestingOtp(string $otp): bool
+    {
+        return app()->environment(['local', 'testing']) && $otp === '00000';
     }
 }

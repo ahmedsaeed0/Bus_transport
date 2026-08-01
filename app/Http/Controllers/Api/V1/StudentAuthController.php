@@ -43,6 +43,28 @@ class StudentAuthController extends Controller
 
     public function verifyOtp(VerifyOtpRequest $request): JsonResponse
     {
+        if ($this->isTestingOtp($request->string('otp')->toString())) {
+            $user = User::query()->firstOrCreate(
+                ['phone' => $request->string('phone')],
+                [
+                    'name' => $request->input('name', 'Student '.Str::random(6)),
+                    'password' => Hash::make(Str::random(32)),
+                    'phone_verified_at' => now(),
+                    'user_type' => UserType::Student,
+                ]
+            );
+
+            $user->forceFill([
+                'phone_verified_at' => $user->phone_verified_at ?? now(),
+            ])->save();
+
+            return response()->json([
+                'message' => 'Phone verified successfully.',
+                'token' => $user->createToken('student-api')->plainTextToken,
+                'user' => $user,
+            ]);
+        }
+
         $otp = OtpCode::query()
             ->where('phone', $request->string('phone'))
             ->where('purpose', OtpPurpose::StudentLogin)
@@ -92,5 +114,10 @@ class StudentAuthController extends Controller
         auth()->user()?->currentAccessToken()?->delete();
 
         return response()->json(['message' => 'Logged out successfully.']);
+    }
+
+    private function isTestingOtp(string $otp): bool
+    {
+        return app()->environment(['local', 'testing']) && $otp === '00000';
     }
 }

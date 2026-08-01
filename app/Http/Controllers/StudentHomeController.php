@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Area;
+use App\Models\University;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -12,6 +14,12 @@ class StudentHomeController extends Controller
         return view('student-auth.home', [
             'user' => Auth::user(),
             'student' => Auth::user()?->student?->load(['university', 'branch', 'area', 'driver.user', 'driver.vehicle']),
+            'universities' => University::query()
+                ->where('is_active', true)
+                ->with(['branches' => fn ($query) => $query->where('is_active', true)->orderBy('name')])
+                ->orderBy('name')
+                ->get(),
+            'areas' => Area::query()->where('is_active', true)->orderBy('name')->get(),
         ]);
     }
 }

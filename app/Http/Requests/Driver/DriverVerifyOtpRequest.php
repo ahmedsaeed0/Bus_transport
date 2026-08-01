@@ -15,7 +15,7 @@ class DriverVerifyOtpRequest extends FormRequest
     {
         return [
             'phone' => ['required', 'string', 'max:20'],
-            'otp' => ['required', 'string', 'size:6'],
+            'otp' => ['required', 'string', 'min:5', 'max:6'],
         ];
     }
 }

@@ -1,0 +1,641 @@
+{
+  "info": {
+    "_postman_id": "6fb1436a-7f86-4d43-94b1-driver-app",
+    "name": "Student Transport - Driver App API",
+    "description": "Postman collection for the driver-only mobile app API. Import this file into Postman, set base_url and phone/otp values, then run the requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:9000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "driver_phone",
+      "value": "01000000001",
+      "type": "string"
+    },
+    {
+      "key": "driver_otp",
+      "value": "00000",
+      "type": "string"
+    },
+    {
+      "key": "driver_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "driver_latitude",
+      "value": "15.5007",
+      "type": "string"
+    },
+    {
+      "key": "driver_longitude",
+      "value": "32.5599",
+      "type": "string"
+    },
+    {
+      "key": "direction",
+      "value": "outbound",
+      "type": "string"
+    },
+    {
+      "key": "student_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Request Driver OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{driver_phone}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/driver/auth/request-otp",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "driver",
+                "auth",
+                "request-otp"
+              ]
+            },
+            "description": "Requests OTP for an existing driver account."
+          }
+        },
+        {
+          "name": "Verify Driver OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) {",
+                  "  pm.collectionVariables.set('driver_token', json.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{driver_phone}}\",\n  \"otp\": \"{{driver_otp}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/driver/auth/verify-otp",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "driver",
+                "auth",
+                "verify-otp"
+              ]
+            },
+            "description": "Verifies OTP and saves returned token into collection variable driver_token."
+          }
+        },
+        {
+          "name": "Logout Driver",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{driver_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/driver/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "driver",
+                "auth",
+                "logout"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Driver",
+      "item": [
+        {
+          "name": "Get Driver Profile",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{driver_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/driver/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "driver",
+                "me"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Driver Vehicle",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{driver_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/driver/vehicle",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "driver",
+                "vehicle"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Trips",
+      "item": [
+        {
+          "name": "Get Driver Trips - Outbound",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{driver_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/driver/trips?driver_latitude={{driver_latitude}}&driver_longitude={{driver_longitude}}&direction=outbound",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "driver",
+                "trips"
+              ],
+              "query": [
+                {
+                  "key": "driver_latitude",
+                  "value": "{{driver_latitude}}"
+                },
+                {
+                  "key": "driver_longitude",
+                  "value": "{{driver_longitude}}"
+                },
+                {
+                  "key": "direction",
+                  "value": "outbound"
+                }
+              ]
+            },
+            "description": "Returns approved/paid assigned students for outbound trip, ordered by nearest home pickup point."
+          }
+        },
+        {
+          "name": "Get Driver Trips - Return",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{driver_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/driver/trips?driver_latitude={{driver_latitude}}&driver_longitude={{driver_longitude}}&direction=return",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "driver",
+                "trips"
+              ],
+              "query": [
+                {
+                  "key": "driver_latitude",
+                  "value": "{{driver_latitude}}"
+                },
+                {
+                  "key": "driver_longitude",
+                  "value": "{{driver_longitude}}"
+                },
+                {
+                  "key": "direction",
+                  "value": "return"
+                }
+              ]
+            },
+            "description": "Returns approved/paid assigned students for return trip, ordered by nearest university pickup point."
+          }
+        },
+        {
+          "name": "Legacy Nearest Students",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{driver_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/driver/students/nearest?driver_latitude={{driver_latitude}}&driver_longitude={{driver_longitude}}&direction={{direction}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "driver",
+                "students",
+                "nearest"
+              ],
+              "query": [
+                {
+                  "key": "driver_latitude",
+                  "value": "{{driver_latitude}}"
+                },
+                {
+                  "key": "driver_longitude",
+                  "value": "{{driver_longitude}}"
+                },
+                {
+                  "key": "direction",
+                  "value": "{{direction}}"
+                }
+              ]
+            },
+            "description": "Legacy endpoint. Prefer /driver/trips in the app."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Trip Status Updates",
+      "item": [
+        {
+          "name": "Outbound - Picked Up From Home",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{driver_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"direction\": \"outbound\",\n  \"notes\": \"\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/driver/students/{{student_id}}/picked-up",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "driver",
+                "students",
+                "{{student_id}}",
+                "picked-up"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Outbound - Arrived At University",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{driver_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"direction\": \"outbound\",\n  \"notes\": \"\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/driver/students/{{student_id}}/arrived-at-university",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "driver",
+                "students",
+                "{{student_id}}",
+                "arrived-at-university"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Return - Picked Up From University",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{driver_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"direction\": \"return\",\n  \"notes\": \"\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/driver/students/{{student_id}}/picked-up-from-university",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "driver",
+                "students",
+                "{{student_id}}",
+                "picked-up-from-university"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Return - Dropped Off Home",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{driver_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"direction\": \"return\",\n  \"notes\": \"\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/driver/students/{{student_id}}/dropped-off-home",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "driver",
+                "students",
+                "{{student_id}}",
+                "dropped-off-home"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Shared - Absent",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{driver_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"direction\": \"{{direction}}\",\n  \"notes\": \"Student absent\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/driver/students/{{student_id}}/absent",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "driver",
+                "students",
+                "{{student_id}}",
+                "absent"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Shared - Not Found",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{driver_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"direction\": \"{{direction}}\",\n  \"notes\": \"Student not found\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/driver/students/{{student_id}}/not-found",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "driver",
+                "students",
+                "{{student_id}}",
+                "not-found"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

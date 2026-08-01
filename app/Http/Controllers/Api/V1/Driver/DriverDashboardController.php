@@ -2,16 +2,20 @@
 
 namespace App\Http\Controllers\Api\V1\Driver;
 
-use App\Http\Controllers\Controller;
 use App\Enums\ApplicationStatus;
 use App\Enums\DriverStatus;
 use App\Enums\PaymentStatus;
-use App\Models\Driver;
-use App\Models\Student;
+use App\Enums\ServiceType;
+use App\Enums\TripDirection;
+use App\Http\Controllers\Controller;
 use App\Http\Resources\StudentResource;
 use App\Http\Resources\VehicleResource;
+use App\Models\Driver;
+use App\Models\Student;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
 
 class DriverDashboardController extends Controller
 {
@@ -39,7 +43,7 @@ class DriverDashboardController extends Controller
             'data' => StudentResource::collection(Student::query()->with(['user', 'university', 'branch', 'area', 'driver.user', 'driver.vehicle'])
                 ->where('driver_id', $driver->id)
                 ->where('application_status', ApplicationStatus::Approved)
-                ->where('payment_status', PaymentStatus::Paid)
+                ->whereIn('payment_status', PaymentStatus::ridingValues())
                 ->orderBy('user_id')
                 ->get()),
         ]);
@@ -50,6 +54,7 @@ class DriverDashboardController extends Controller
         $data = $request->validate([
             'driver_latitude' => ['required', 'numeric'],
             'driver_longitude' => ['required', 'numeric'],
+            'direction' => ['nullable', Rule::in(array_column(TripDirection::cases(), 'value'))],
         ]);
 
         $driver = Driver::query()->where('user_id', $request->user()->id)->firstOrFail();
@@ -58,23 +63,123 @@ class DriverDashboardController extends Controller
             return response()->json(['message' => 'Driver is inactive.'], 403);
         }
 
-        $students = Student::query()
-            ->with(['user', 'university', 'branch', 'area', 'driver.user', 'driver.vehicle'])
+        $direction = $data['direction'] ?? TripDirection::Outbound->value;
+        $students = $this->orderedTripStudents($driver, $data, $direction);
+
+        return response()->json([
+            'summary' => $this->tripSummary($students, $direction),
+            'data' => StudentResource::collection($students),
+        ]);
+    }
+
+    public function trips(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'driver_latitude' => ['required', 'numeric'],
+            'driver_longitude' => ['required', 'numeric'],
+            'direction' => ['required', Rule::in(array_column(TripDirection::cases(), 'value'))],
+        ]);
+
+        $driver = Driver::query()->where('user_id', $request->user()->id)->firstOrFail();
+
+        if ($driver->status !== DriverStatus::Active) {
+            return response()->json(['message' => 'Driver is inactive.'], 403);
+        }
+
+        $students = $this->orderedTripStudents($driver, $data, $data['direction']);
+
+        return response()->json([
+            'summary' => $this->tripSummary($students, $data['direction']),
+            'data' => StudentResource::collection($students),
+        ]);
+    }
+
+    private function orderedTripStudents(Driver $driver, array $data, string $direction): Collection
+    {
+        return Student::query()
+            ->with([
+                'user',
+                'university',
+                'branch',
+                'area',
+                'driver.user',
+                'driver.vehicle',
+                'tripStatuses' => fn ($query) => $query
+                    ->where('trip_date', now()->toDateString())
+                    ->where('direction', $direction),
+            ])
             ->where('driver_id', $driver->id)
             ->where('application_status', ApplicationStatus::Approved)
-            ->where('payment_status', PaymentStatus::Paid)
+            // مدفوع أو دفع آجل — الآجل يركب أيضًا
+            ->whereIn('payment_status', PaymentStatus::ridingValues())
+            ->whereIn('service_type', $this->serviceTypesForDirection($direction))
             ->get()
-            ->sortBy(function (Student $student) use ($data) {
-                return $this->haversine(
+            ->map(function (Student $student) use ($data, $direction): Student {
+                $pickupPoint = $this->pickupPoint($student, $direction);
+                $student->distance_km = $this->haversine(
                     (float) $data['driver_latitude'],
                     (float) $data['driver_longitude'],
-                    (float) $student->latitude,
-                    (float) $student->longitude
+                    (float) $pickupPoint['latitude'],
+                    (float) $pickupPoint['longitude'],
                 );
-            })
-            ->values();
+                $student->route = $this->routeForStudent($student, $direction);
 
-        return response()->json(['data' => StudentResource::collection($students)]);
+                return $student;
+            })
+            ->sortBy('distance_km')
+            ->values();
+    }
+
+    private function serviceTypesForDirection(string $direction): array
+    {
+        return match ($direction) {
+            TripDirection::Return->value => [ServiceType::Return->value, ServiceType::RoundTrip->value],
+            default => [ServiceType::Outbound->value, ServiceType::RoundTrip->value],
+        };
+    }
+
+    private function pickupPoint(Student $student, string $direction): array
+    {
+        if ($direction === TripDirection::Return->value && $student->branch?->latitude && $student->branch?->longitude) {
+            return [
+                'latitude' => (float) $student->branch->latitude,
+                'longitude' => (float) $student->branch->longitude,
+            ];
+        }
+
+        return [
+            'latitude' => (float) $student->latitude,
+            'longitude' => (float) $student->longitude,
+        ];
+    }
+
+    private function routeForStudent(Student $student, string $direction): array
+    {
+        $home = [
+            'type' => 'home',
+            'label' => $student->address,
+            'latitude' => $student->latitude,
+            'longitude' => $student->longitude,
+        ];
+
+        $branch = [
+            'type' => 'university',
+            'label' => trim(($student->university?->name ?? '').' - '.($student->branch?->name ?? '')),
+            'latitude' => $student->branch?->latitude,
+            'longitude' => $student->branch?->longitude,
+        ];
+
+        return $direction === TripDirection::Return->value
+            ? ['direction' => $direction, 'from' => $branch, 'to' => $home]
+            : ['direction' => $direction, 'from' => $home, 'to' => $branch];
+    }
+
+    private function tripSummary(Collection $students, string $direction): array
+    {
+        return [
+            'direction' => $direction,
+            'students_count' => $students->count(),
+        ];
     }
 
     private function haversine(float $lat1, float $lon1, float $lat2, float $lon2): float

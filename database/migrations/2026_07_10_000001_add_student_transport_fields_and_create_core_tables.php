@@ -4,7 +4,6 @@ use App\Enums\ApplicationStatus;
 use App\Enums\DriverStatus;
 use App\Enums\PaymentStatus;
 use App\Enums\ServiceType;
-use App\Enums\StudyPeriod;
 use App\Enums\TripDirection;
 use App\Enums\TripStatus;
 use App\Enums\UserType;
@@ -73,7 +72,8 @@ return new class extends Migration
             $table->foreignId('university_branch_id')->constrained()->restrictOnDelete();
             $table->foreignId('area_id')->constrained()->restrictOnDelete();
             $table->foreignId('driver_id')->nullable()->constrained()->nullOnDelete();
-            $table->string('study_period')->default(StudyPeriod::Morning->value);
+            // قيمة نصية ثابتة: enum StudyPeriod حُذف لاحقًا، والمايجريشن يجب أن يبقى قابلًا للتشغيل
+            $table->string('study_period')->default('morning');
             $table->string('service_type')->default(ServiceType::Outbound->value);
             $table->text('address');
             $table->decimal('latitude', 10, 7);

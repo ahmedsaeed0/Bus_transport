@@ -64,7 +64,16 @@ class DatabaseSeeder extends Seeder
 
         $user->syncRoles(['super_admin']);
 
-        University::firstOrCreate(['name' => 'Default University']);
+        // مواعيد الترحيل صارت خاصية للجامعة نفسها
+        University::firstOrCreate(
+            ['name' => 'Default University'],
+            [
+                'outbound_time' => '07:00',
+                'return_time' => '14:00',
+                'is_active' => true,
+            ]
+        );
+
         Area::firstOrCreate(['name' => 'Default Area']);
     }
 }

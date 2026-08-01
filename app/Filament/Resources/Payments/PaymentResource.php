@@ -20,6 +20,16 @@ class PaymentResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
+    protected static ?string $modelLabel = 'دفعة';
+
+    protected static ?string $pluralModelLabel = 'المدفوعات';
+
+    protected static ?string $navigationLabel = 'المدفوعات';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'المالية';
+
+    protected static ?int $navigationSort = 1;
+
     protected static ?string $recordTitleAttribute = 'amount';
 
     public static function form(Schema $schema): Schema

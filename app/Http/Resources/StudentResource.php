@@ -14,6 +14,11 @@ class StudentResource extends JsonResource
             'name' => $this->user?->name,
             'phone' => $this->user?->phone,
             'university' => $this->university?->name,
+            // مواعيد الترحيل صارت خاصية للجامعة بدلًا من جدول الفترات الملغى
+            'university_schedule' => $this->university ? [
+                'outbound_time' => $this->university->outbound_time?->format('H:i'),
+                'return_time' => $this->university->return_time?->format('H:i'),
+            ] : null,
             'branch' => $this->branch?->name,
             'area' => $this->area?->name,
             'driver' => $this->whenLoaded('driver', fn () => [
@@ -26,7 +31,6 @@ class StudentResource extends JsonResource
                     'color' => $this->driver->vehicle->color,
                 ] : null,
             ]),
-            'study_period' => $this->study_period,
             'service_type' => $this->service_type,
             'address' => $this->address,
             'latitude' => $this->latitude,
@@ -36,6 +40,9 @@ class StudentResource extends JsonResource
             'application_status' => $this->application_status,
             'rejection_reason' => $this->rejection_reason,
             'payment_status' => $this->payment_status,
+            'distance_km' => $this->when(isset($this->distance_km), fn () => round((float) $this->distance_km, 2)),
+            'route' => $this->when(isset($this->route), fn () => $this->route),
+            'current_trip_status' => $this->whenLoaded('tripStatuses', fn () => $this->tripStatuses->first()?->status?->value ?? $this->tripStatuses->first()?->status),
         ];
     }
 }

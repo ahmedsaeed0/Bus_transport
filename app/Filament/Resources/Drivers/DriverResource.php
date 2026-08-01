@@ -20,6 +20,16 @@ class DriverResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
+    protected static ?string $modelLabel = 'سائق';
+
+    protected static ?string $pluralModelLabel = 'السائقون';
+
+    protected static ?string $navigationLabel = 'السائقون';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'إدارة التشغيل';
+
+    protected static ?int $navigationSort = 2;
+
     protected static ?string $recordTitleAttribute = 'name';
 
     public static function form(Schema $schema): Schema

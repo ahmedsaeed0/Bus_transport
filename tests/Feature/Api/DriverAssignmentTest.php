@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Area;
 use App\Models\Driver;
 use App\Models\Student;
 use App\Models\University;
@@ -10,7 +11,8 @@ use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Permission;
 
-function actingManager(): User {
+function actingManager(): User
+{
     $user = User::create([
         'name' => 'Manager',
         'phone' => '01111111111',
@@ -46,7 +48,12 @@ test('driver assignment respects vehicle capacity', function () {
         'phone_verified_at' => now(),
         'user_type' => 'driver',
     ]);
-    $driver = Driver::create(['user_id' => $driverUser->id, 'status' => 'active']);
+    // السائق يخدم جامعة واحدة — لا بد أن تطابق جامعة الطالبة
+    $driver = Driver::create([
+        'user_id' => $driverUser->id,
+        'university_id' => $university->id,
+        'status' => 'active',
+    ]);
     Vehicle::create([
         'driver_id' => $driver->id,
         'plate_number' => 'ABC123',
@@ -55,7 +62,7 @@ test('driver assignment respects vehicle capacity', function () {
         'capacity' => 1,
         'status' => 'active',
     ]);
-    $area = \App\Models\Area::create(['name' => 'Area A', 'is_active' => true]);
+    $area = Area::create(['name' => 'Area A', 'is_active' => true]);
 
     $student = Student::create([
         'user_id' => User::create([
@@ -68,7 +75,6 @@ test('driver assignment respects vehicle capacity', function () {
         'university_id' => $university->id,
         'university_branch_id' => $branch->id,
         'area_id' => $area->id,
-        'study_period' => 'morning',
         'service_type' => 'outbound',
         'address' => 'Home',
         'latitude' => 30.2,
@@ -79,7 +85,7 @@ test('driver assignment respects vehicle capacity', function () {
     ]);
 
     $this->postJson("/api/v1/students/{$student->id}/assign-driver", [
-            'driver_id' => $driver->id,
-        ])
+        'driver_id' => $driver->id,
+    ])
         ->assertOk();
 });

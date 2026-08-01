@@ -2,14 +2,18 @@
 
 use App\Contracts\OtpSender;
 use App\Enums\OtpPurpose;
+use App\Models\Area;
 use App\Models\OtpCode;
+use App\Models\University;
+use App\Models\UniversityBranch;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
 use Laravel\Sanctum\Sanctum;
 
 beforeEach(function () {
     app()->bind(OtpSender::class, function () {
-        return new class implements OtpSender {
+        return new class implements OtpSender
+        {
             public array $sent = [];
 
             public function send(string $phone, string $otp): void
@@ -58,6 +62,20 @@ test('student can verify otp and receive token', function () {
     ]);
 });
 
+test('student can verify with local testing otp', function () {
+    $response = $this->postJson('/api/v1/student/auth/verify-otp', [
+        'phone' => '01012345000',
+        'otp' => '00000',
+        'name' => 'Testing Student',
+    ]);
+
+    $response->assertOk()->assertJsonStructure(['message', 'token', 'user']);
+    $this->assertDatabaseHas('users', [
+        'phone' => '01012345000',
+        'user_type' => 'student',
+    ]);
+});
+
 test('student can submit application after authentication', function () {
     $user = User::create([
         'name' => 'Student One',
@@ -67,8 +85,8 @@ test('student can submit application after authentication', function () {
         'user_type' => 'student',
     ]);
 
-    $university = \App\Models\University::create(['name' => 'Uni A', 'is_active' => true]);
-    $branch = \App\Models\UniversityBranch::create([
+    $university = University::create(['name' => 'Uni A', 'is_active' => true]);
+    $branch = UniversityBranch::create([
         'university_id' => $university->id,
         'name' => 'Branch A',
         'address' => 'Branch address',
@@ -76,22 +94,21 @@ test('student can submit application after authentication', function () {
         'longitude' => 31.2,
         'is_active' => true,
     ]);
-    $area = \App\Models\Area::create(['name' => 'Area A', 'is_active' => true]);
+    $area = Area::create(['name' => 'Area A', 'is_active' => true]);
 
     Sanctum::actingAs($user);
 
     $response = $this->postJson('/api/v1/student/application', [
-            'university_id' => $university->id,
-            'university_branch_id' => $branch->id,
-            'area_id' => $area->id,
-            'study_period' => 'morning',
-            'service_type' => 'outbound',
-            'address' => 'My home address',
-            'latitude' => 30.5,
-            'longitude' => 31.5,
-            'landmark_image_path' => 'landmarks/home.jpg',
-            'notes' => 'Near the mall',
-        ]);
+        'university_id' => $university->id,
+        'university_branch_id' => $branch->id,
+        'area_id' => $area->id,
+        'service_type' => 'outbound',
+        'address' => 'My home address',
+        'latitude' => 30.5,
+        'longitude' => 31.5,
+        'landmark_image_path' => 'landmarks/home.jpg',
+        'notes' => 'Near the mall',
+    ]);
 
     $response->assertCreated()->assertJsonPath('student.address', 'My home address');
 });

@@ -20,6 +20,16 @@ class StudentResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAcademicCap;
 
+    protected static ?string $modelLabel = 'طالبة';
+
+    protected static ?string $pluralModelLabel = 'الطالبات';
+
+    protected static ?string $navigationLabel = 'الطالبات';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'إدارة التشغيل';
+
+    protected static ?int $navigationSort = 1;
+
     protected static ?string $recordTitleAttribute = 'id';
 
     public static function form(Schema $schema): Schema

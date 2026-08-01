@@ -20,6 +20,16 @@ class UniversityResource extends Resource
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
 
+    protected static ?string $modelLabel = 'جامعة';
+
+    protected static ?string $pluralModelLabel = 'الجامعات';
+
+    protected static ?string $navigationLabel = 'الجامعات';
+
+    protected static string|\UnitEnum|null $navigationGroup = 'البيانات الأساسية';
+
+    protected static ?int $navigationSort = 1;
+
     protected static ?string $recordTitleAttribute = 'name';
 
     public static function form(Schema $schema): Schema

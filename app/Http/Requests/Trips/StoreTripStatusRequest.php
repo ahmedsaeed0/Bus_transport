@@ -2,7 +2,10 @@
 
 namespace App\Http\Requests\Trips;
 
+use App\Enums\TripDirection;
+use App\Enums\TripStatus;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreTripStatusRequest extends FormRequest
 {
@@ -16,9 +19,8 @@ class StoreTripStatusRequest extends FormRequest
         return [
             'student_id' => ['required', 'integer', 'exists:students,id'],
             'trip_date' => ['required', 'date'],
-            'direction' => ['required', 'in:outbound,return'],
-            'period' => ['required', 'in:morning,evening'],
-            'status' => ['required', 'in:pending,picked_up,arrived_at_university,picked_up_from_university,dropped_off_home,absent,not_found'],
+            'direction' => ['required', Rule::in(array_column(TripDirection::cases(), 'value'))],
+            'status' => ['required', Rule::in(array_column(TripStatus::cases(), 'value'))],
             'notes' => ['nullable', 'string'],
         ];
     }

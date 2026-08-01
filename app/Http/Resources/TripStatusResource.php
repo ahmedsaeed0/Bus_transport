@@ -15,7 +15,6 @@ class TripStatusResource extends JsonResource
             'driver_id' => $this->driver_id,
             'trip_date' => $this->trip_date?->toDateString(),
             'direction' => $this->direction,
-            'period' => $this->period,
             'status' => $this->status,
             'notes' => $this->notes,
             'updated_by' => $this->updater?->name,

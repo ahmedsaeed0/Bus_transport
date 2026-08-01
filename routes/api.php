@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\ReferenceData\UniversityController;
 use App\Http\Controllers\Api\V1\StudentAuthController;
 use App\Http\Controllers\Api\V1\StudentController;
 use App\Http\Controllers\Api\V1\Trips\TripStatusController;
+use App\Models\Student;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -45,12 +46,13 @@ Route::prefix('v1')->group(function () {
             Route::get('/vehicle', [DriverDashboardController::class, 'vehicle']);
             Route::get('/students', [DriverDashboardController::class, 'students']);
             Route::get('/students/nearest', [DriverDashboardController::class, 'nearest']);
-            Route::post('/students/{student}/picked-up', fn (DriverTripController $controller, Request $request, \App\Models\Student $student) => $controller->mark($request, $student, 'picked-up'));
-            Route::post('/students/{student}/arrived-at-university', fn (DriverTripController $controller, Request $request, \App\Models\Student $student) => $controller->mark($request, $student, 'arrived-at-university'));
-            Route::post('/students/{student}/picked-up-from-university', fn (DriverTripController $controller, Request $request, \App\Models\Student $student) => $controller->mark($request, $student, 'picked-up-from-university'));
-            Route::post('/students/{student}/dropped-off-home', fn (DriverTripController $controller, Request $request, \App\Models\Student $student) => $controller->mark($request, $student, 'dropped-off-home'));
-            Route::post('/students/{student}/absent', fn (DriverTripController $controller, Request $request, \App\Models\Student $student) => $controller->mark($request, $student, 'absent'));
-            Route::post('/students/{student}/not-found', fn (DriverTripController $controller, Request $request, \App\Models\Student $student) => $controller->mark($request, $student, 'not-found'));
+            Route::get('/trips', [DriverDashboardController::class, 'trips']);
+            Route::post('/students/{student}/picked-up', fn (DriverTripController $controller, Request $request, Student $student) => $controller->mark($request, $student, 'picked-up'));
+            Route::post('/students/{student}/arrived-at-university', fn (DriverTripController $controller, Request $request, Student $student) => $controller->mark($request, $student, 'arrived-at-university'));
+            Route::post('/students/{student}/picked-up-from-university', fn (DriverTripController $controller, Request $request, Student $student) => $controller->mark($request, $student, 'picked-up-from-university'));
+            Route::post('/students/{student}/dropped-off-home', fn (DriverTripController $controller, Request $request, Student $student) => $controller->mark($request, $student, 'dropped-off-home'));
+            Route::post('/students/{student}/absent', fn (DriverTripController $controller, Request $request, Student $student) => $controller->mark($request, $student, 'absent'));
+            Route::post('/students/{student}/not-found', fn (DriverTripController $controller, Request $request, Student $student) => $controller->mark($request, $student, 'not-found'));
         });
     });
 
