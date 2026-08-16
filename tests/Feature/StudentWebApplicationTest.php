@@ -4,10 +4,16 @@ use App\Models\Area;
 use App\Models\Student;
 use App\Models\University;
 use App\Models\UniversityBranch;
+use App\Models\UniversityTransportSchedule;
 use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+
+test('guest opening student home is redirected to student login', function () {
+    $this->get(route('student.home'))
+        ->assertRedirect(route('student.login'));
+});
 
 test('student web application saves student data after login', function () {
     Storage::fake('public');
@@ -23,8 +29,7 @@ test('student web application saves student data after login', function () {
 
     $university = University::create([
         'name' => 'جامعة الخرطوم',
-        'outbound_time' => '07:00',
-        'return_time' => '14:00',
+        'transport_service' => 'round_trip',
         'is_active' => true,
     ]);
     $branch = UniversityBranch::create([
@@ -35,6 +40,13 @@ test('student web application saves student data after login', function () {
         'longitude' => 32.5599,
         'is_active' => true,
     ]);
+    $schedule = UniversityTransportSchedule::create([
+        'university_id' => $university->id,
+        'service_type' => 'round_trip',
+        'outbound_time' => '07:00',
+        'return_time' => '14:00',
+        'is_active' => true,
+    ]);
     $area = Area::create(['name' => 'الصحافة', 'is_active' => true]);
 
     $response = $this
@@ -43,7 +55,7 @@ test('student web application saves student data after login', function () {
             'university_id' => $university->id,
             'university_branch_id' => $branch->id,
             'area_id' => $area->id,
-            'service_type' => 'round_trip',
+            'transport_schedule_id' => $schedule->id,
             'address' => 'البيت قرب المعلم المعروف',
             'latitude' => 15.5007000,
             'longitude' => 32.5599000,
@@ -62,6 +74,7 @@ test('student web application saves student data after login', function () {
         ->and($student->university_branch_id)->toBe($branch->id)
         ->and($student->area_id)->toBe($area->id)
         ->and($student->service_type->value)->toBe('round_trip')
+        ->and($student->transport_schedule_id)->toBe($schedule->id)
         ->and($student->address)->toBe('البيت قرب المعلم المعروف')
         ->and($student->application_status->value)->toBe('pending')
         ->and($student->payment_status->value)->toBe('unpaid');
@@ -106,6 +119,51 @@ test('student cannot submit a branch from another university', function () {
         ])
         ->assertRedirect(route('student.home'))
         ->assertSessionHasErrors('university_branch_id');
+
+    expect(Student::where('user_id', $user->id)->exists())->toBeFalse();
+});
+
+test('student can only choose a transport service offered by the university', function () {
+    Storage::fake('public');
+
+    $user = User::create([
+        'name' => 'Restricted Service Student',
+        'email' => 'restricted.service@example.com',
+        'phone' => '01234567893',
+        'password' => Hash::make('password'),
+        'phone_verified_at' => now(),
+        'user_type' => 'student',
+    ]);
+    $university = University::create([
+        'name' => 'Return Only University',
+        'transport_service' => 'return',
+        'available_service_types' => ['return', 'round_trip'],
+        'is_active' => true,
+    ]);
+    $branch = UniversityBranch::create([
+        'university_id' => $university->id,
+        'name' => 'Return Branch',
+        'address' => 'Address',
+        'is_active' => true,
+    ]);
+    $area = Area::create(['name' => 'Service Area', 'is_active' => true]);
+
+    expect($university->allowedServiceTypes())->toBe(['return', 'round_trip']);
+
+    $this->actingAs($user)
+        ->from(route('student.home'))
+        ->post(route('student.application.store'), [
+            'university_id' => $university->id,
+            'university_branch_id' => $branch->id,
+            'area_id' => $area->id,
+            'service_type' => 'outbound',
+            'address' => 'Address',
+            'latitude' => 15.5,
+            'longitude' => 32.5,
+            'landmark_image' => UploadedFile::fake()->image('landmark.jpg'),
+        ])
+        ->assertRedirect(route('student.home'))
+        ->assertSessionHasErrors('service_type');
 
     expect(Student::where('user_id', $user->id)->exists())->toBeFalse();
 });

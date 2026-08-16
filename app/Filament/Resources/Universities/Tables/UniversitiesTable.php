@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Universities\Tables;
 
+use App\Enums\ServiceType;
+use App\Models\University;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -20,14 +22,12 @@ class UniversitiesTable
                     ->label('الجامعة')
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('outbound_time')
-                    ->label('وقت الذهاب')
-                    ->time('H:i')
-                    ->placeholder('غير محدد'),
-                TextColumn::make('return_time')
-                    ->label('وقت العودة')
-                    ->time('H:i')
-                    ->placeholder('غير محدد'),
+                TextColumn::make('available_service_types')
+                    ->label('خدمات الترحيل')
+                    ->getStateUsing(fn (University $record): string => collect($record->allowedServiceTypes())
+                        ->map(fn (string $type): ?string => ServiceType::from($type)->getLabel())
+                        ->implode('، '))
+                    ->badge(),
                 IconColumn::make('auto_approve')
                     ->label('قبول تلقائي')
                     ->boolean()

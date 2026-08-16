@@ -8,7 +8,7 @@
   "variable": [
     {
       "key": "base_url",
-      "value": "http://127.0.0.1:9000/api/v1",
+      "value": "http://127.0.0.1:9090/api/v1",
       "type": "string"
     },
     {
@@ -39,6 +39,11 @@
     {
       "key": "direction",
       "value": "outbound",
+      "type": "string"
+    },
+    {
+      "key": "transport_schedule_id",
+      "value": "1",
       "type": "string"
     },
     {
@@ -257,7 +262,7 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/driver/trips?driver_latitude={{driver_latitude}}&driver_longitude={{driver_longitude}}&direction=outbound",
+              "raw": "{{base_url}}/driver/trips?driver_latitude={{driver_latitude}}&driver_longitude={{driver_longitude}}&direction=outbound&transport_schedule_id={{transport_schedule_id}}",
               "host": [
                 "{{base_url}}"
               ],
@@ -277,10 +282,14 @@
                 {
                   "key": "direction",
                   "value": "outbound"
+                },
+                {
+                  "key": "transport_schedule_id",
+                  "value": "{{transport_schedule_id}}"
                 }
               ]
             },
-            "description": "Returns approved/paid assigned students for outbound trip, ordered by nearest home pickup point."
+            "description": "Returns approved/paid assigned students for the selected outbound schedule, ordered by nearest home pickup point."
           }
         },
         {
@@ -304,7 +313,7 @@
               }
             ],
             "url": {
-              "raw": "{{base_url}}/driver/trips?driver_latitude={{driver_latitude}}&driver_longitude={{driver_longitude}}&direction=return",
+              "raw": "{{base_url}}/driver/trips?driver_latitude={{driver_latitude}}&driver_longitude={{driver_longitude}}&direction=return&transport_schedule_id={{transport_schedule_id}}",
               "host": [
                 "{{base_url}}"
               ],
@@ -324,10 +333,14 @@
                 {
                   "key": "direction",
                   "value": "return"
+                },
+                {
+                  "key": "transport_schedule_id",
+                  "value": "{{transport_schedule_id}}"
                 }
               ]
             },
-            "description": "Returns approved/paid assigned students for return trip, ordered by nearest university pickup point."
+            "description": "Returns approved/paid assigned students for the selected return schedule, ordered by nearest university pickup point."
           }
         },
         {

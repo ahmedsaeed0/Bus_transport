@@ -57,9 +57,16 @@
         ])->values(),
     ]);
 
-    // مواعيد الترحيل صارت خاصية للجامعة — تُعرض للطالبة فور اختيارها
-    $schedulePayload = $universities->mapWithKeys(fn ($university) => [
-        $university->id => $university->scheduleLabel(),
+    $serviceTypesPayload = $universities->mapWithKeys(fn ($university) => [
+        $university->id => $university->allowedServiceTypes(),
+    ]);
+
+    $transportSchedulesPayload = $universities->mapWithKeys(fn ($university) => [
+        $university->id => $university->transportSchedules->map(fn ($schedule) => [
+            'id' => $schedule->id,
+            'service_type' => $schedule->service_type->value,
+            'display_name' => $schedule->displayName(),
+        ])->values(),
     ]);
 @endphp
 
@@ -73,7 +80,7 @@
 {{-- الخريطة مطلوبة فقط في شاشة النموذج، لا في شاشة الملخص --}}
 @if ($canSubmit)
     @push('head')
-        <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+        <link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
     @endpush
 @endif
 
@@ -180,11 +187,10 @@
                         <div class="dl__row"><span class="dl__key">الجامعة</span><span class="dl__val">{{ $student->university?->name }}</span></div>
                         <div class="dl__row"><span class="dl__key">فرع الجامعة</span><span class="dl__val">{{ $student->branch?->name }}</span></div>
                         <div class="dl__row"><span class="dl__key">منطقة السكن</span><span class="dl__val">{{ $student->area?->name }}</span></div>
-                        <div class="dl__row">
-                            <span class="dl__key">مواعيد الترحيل</span>
-                            <span class="dl__val">{{ $student->university?->scheduleLabel() ?? 'تحددها الإدارة' }}</span>
-                        </div>
                         <div class="dl__row"><span class="dl__key">نوع الخدمة</span><span class="dl__val">{{ $student->service_type?->getLabel() ?? $student->service_type }}</span></div>
+                        @if ($student->transportSchedule)
+                            <div class="dl__row"><span class="dl__key">موعد الترحيل</span><span class="dl__val">{{ $student->transportSchedule->displayName() }}</span></div>
+                        @endif
                         <div class="dl__row"><span class="dl__key">العنوان</span><span class="dl__val">{{ $student->address }}</span></div>
                         @if ($student->notes)
                             <div class="dl__row"><span class="dl__key">ملاحظاتك</span><span class="dl__val">{{ $student->notes }}</span></div>
@@ -211,7 +217,7 @@
             </section>
         @else
             {{-- لا يوجد طلب: نموذج التقديم --}}
-            <form method="post" action="{{ route('student.application.store') }}" enctype="multipart/form-data">
+            <form id="student-application-form" method="post" action="{{ route('student.application.store') }}" enctype="multipart/form-data">
                 @csrf
 
                 <section class="card">
@@ -248,18 +254,6 @@
                                     </select>
                                 </div>
 
-                                <div class="field col-full" id="schedule-box" hidden>
-                                    <div class="alert alert--info" style="margin-bottom: 0">
-                                        <span class="alert__icon" aria-hidden="true">
-                                            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-                                                <circle cx="10" cy="10" r="8"/><path d="M10 6v4.3l2.8 1.7"/>
-                                            </svg>
-                                        </span>
-                                        <div class="alert__body">
-                                            مواعيد الترحيل لهذه الجامعة: <strong id="schedule-text"></strong>
-                                        </div>
-                                    </div>
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -270,18 +264,24 @@
                                 <span class="section__num">2</span>
                                 <div>
                                     <h3 class="section__title">تفاصيل الترحيل</h3>
-                                    <p class="section__note">مواعيد الذهاب والعودة ثابتة حسب الجامعة التي اخترتِها.</p>
+                                    <p class="section__note">ستظهر أنواع الترحيل المتاحة حسب الجامعة التي اخترتِها.</p>
                                 </div>
                             </div>
 
                             <div class="grid-2">
                                 <div class="field">
                                     <label class="label" for="service_type">نوع الخدمة</label>
-                                    <select class="select" id="service_type" name="service_type" required>
-                                        <option value="outbound" @selected(old('service_type', $student?->service_type?->value) === 'outbound')>ذهاب فقط</option>
-                                        <option value="return" @selected(old('service_type', $student?->service_type?->value) === 'return')>عودة فقط</option>
-                                        <option value="round_trip" @selected(old('service_type', $student?->service_type?->value) === 'round_trip')>ذهاب وعودة</option>
+                                    <select class="select" id="service_type" name="service_type">
+                                        <option value="">اختاري نوع الخدمة</option>
                                     </select>
+                                </div>
+
+                                <div class="field" id="transport-schedule-field" hidden>
+                                    <label class="label" for="transport_schedule_id">موعد الترحيل</label>
+                                    <select class="select" id="transport_schedule_id" name="transport_schedule_id">
+                                        <option value="">اختاري موعد الترحيل</option>
+                                    </select>
+                                    <div class="hint">اختاري الوقت الكامل المناسب لكِ.</div>
                                 </div>
 
                                 <div class="field col-full">
@@ -324,6 +324,7 @@
                                 </div>
                                 <div id="student-map" class="map"></div>
                                 <div class="hint" id="location-hint">اضغطي على الخريطة أو اسحبي العلامة لتحديد الموقع بدقة.</div>
+                                <div class="hint" id="location-error" role="alert" hidden style="color: #b42318; font-weight: 700;">حددي موقع السكن على الخريطة أولًا حتى يتم إرسال الطلب.</div>
                                 <input id="latitude" name="latitude" type="hidden" value="{{ old('latitude', $student?->latitude) }}" required>
                                 <input id="longitude" name="longitude" type="hidden" value="{{ old('longitude', $student?->longitude) }}" required>
                             </div>
@@ -336,13 +337,14 @@
                                 <span class="section__num">4</span>
                                 <div>
                                     <h3 class="section__title">المرفقات والملاحظات</h3>
-                                    <p class="section__note">صورة واضحة للمعلم القريب أو للمستند المطلوب.</p>
+                                    <p class="section__note">صورة واضحة للمنزل    .</p>
                                 </div>
                             </div>
 
                             <div class="field">
-                                <label class="label" for="landmark_image">صورة المعلم أو المستند</label>
+                                <label class="label" for="landmark_image">صورة البيت <span aria-hidden="true">*</span></label>
                                 <input class="file" id="landmark_image" name="landmark_image" type="file" accept="image/*" @required(! $student?->landmark_image_path)>
+                                <div class="hint" id="landmark-image-error" role="alert" hidden style="color: #b42318; font-weight: 700;">اختاري صورة البيت أولًا حتى يتم إرسال الطلب.</div>
                                 <div class="hint">
                                     @if ($student?->landmark_image_path)
                                         تم رفع صورة سابقًا. ارفعي صورة جديدة فقط للتعديل.
@@ -371,28 +373,58 @@
 
 @if ($canSubmit)
 @push('scripts')
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="{{ asset('vendor/leaflet/leaflet.js') }}"></script>
     <script>
         const branchesByUniversity = @json($branchesPayload);
-        const scheduleByUniversity = @json($schedulePayload);
+        const serviceTypesByUniversity = @json($serviceTypesPayload);
+        const transportSchedulesByUniversity = @json($transportSchedulesPayload);
         const universitySelect = document.getElementById('university_id');
         const branchSelect = document.getElementById('university_branch_id');
-        const scheduleBox = document.getElementById('schedule-box');
-        const scheduleText = document.getElementById('schedule-text');
+        const serviceTypeSelect = document.getElementById('service_type');
+        const transportScheduleField = document.getElementById('transport-schedule-field');
+        const transportScheduleSelect = document.getElementById('transport_schedule_id');
+        const applicationForm = document.getElementById('student-application-form');
+        const landmarkImageInput = document.getElementById('landmark_image');
+        const landmarkImageError = document.getElementById('landmark-image-error');
+        const currentServiceType = @json(old('service_type', $student?->service_type?->value));
+        const currentTransportSchedule = @json(old('transport_schedule_id', $student?->transport_schedule_id));
+        const serviceTypeLabels = {
+            outbound: 'ذهاب فقط',
+            return: 'عودة فقط',
+            round_trip: 'ذهاب وعودة',
+        };
 
-        function refreshSchedule() {
-            if (!scheduleBox || !scheduleText) {
+        function refreshServiceTypes() {
+            if (!serviceTypeSelect) {
                 return;
             }
 
-            const label = scheduleByUniversity[universitySelect?.value];
+            const schedules = transportSchedulesByUniversity[universitySelect?.value] || [];
+            const allowedTypes = serviceTypesByUniversity[universitySelect?.value] || [];
+            serviceTypeSelect.innerHTML = '<option value="">اختاري نوع الخدمة</option>';
 
-            if (label) {
-                scheduleText.textContent = label;
-                scheduleBox.hidden = false;
-            } else {
-                scheduleBox.hidden = true;
-            }
+            transportScheduleSelect.innerHTML = '<option value="">اختاري موعد الترحيل</option>';
+            schedules.forEach((schedule) => {
+                const option = document.createElement('option');
+                option.value = schedule.id;
+                option.textContent = schedule.display_name;
+                option.selected = String(schedule.id) === String(currentTransportSchedule);
+                transportScheduleSelect.appendChild(option);
+            });
+
+            const hasSchedules = schedules.length > 0;
+            transportScheduleField.hidden = !hasSchedules;
+            transportScheduleSelect.required = hasSchedules;
+            serviceTypeSelect.closest('.field').hidden = hasSchedules;
+            serviceTypeSelect.required = !hasSchedules;
+
+            allowedTypes.forEach((type) => {
+                const option = document.createElement('option');
+                option.value = type;
+                option.textContent = serviceTypeLabels[type];
+                option.selected = type === currentServiceType;
+                serviceTypeSelect.appendChild(option);
+            });
         }
 
         function refreshBranches() {
@@ -418,10 +450,29 @@
         universitySelect?.addEventListener('change', () => {
             branchSelect.dataset.current = '';
             refreshBranches();
-            refreshSchedule();
+            refreshServiceTypes();
         });
         refreshBranches();
-        refreshSchedule();
+        refreshServiceTypes();
+
+        applicationForm?.addEventListener('submit', (event) => {
+            if (landmarkImageInput?.required && !landmarkImageInput.files.length) {
+                event.preventDefault();
+                landmarkImageError.hidden = false;
+                landmarkImageInput.setCustomValidity('اختاري صورة المعلم أو المستند أولًا.');
+                landmarkImageInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                landmarkImageInput.reportValidity();
+            }
+        });
+
+        landmarkImageInput?.addEventListener('change', () => {
+            landmarkImageInput.setCustomValidity('');
+            landmarkImageError.hidden = landmarkImageInput.files.length > 0;
+        });
+
+        @if ($errors->any())
+            document.querySelector('.alert--error')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        @endif
 
         const mapElement = document.getElementById('student-map');
 
@@ -430,6 +481,7 @@
             const lngInput = document.getElementById('longitude');
             const detectLocationButton = document.getElementById('detect-location');
             const locationHint = document.getElementById('location-hint');
+            const locationError = document.getElementById('location-error');
             const hasSavedLocation = Boolean(latInput.value && lngInput.value);
             const defaultLat = Number(latInput.value || 15.5007);
             const defaultLng = Number(lngInput.value || 32.5599);
@@ -445,8 +497,17 @@
                 latInput.value = lat.toFixed(7);
                 lngInput.value = lng.toFixed(7);
                 marker.setLatLng([lat, lng]);
+                locationError.hidden = true;
                 locationHint.textContent = 'تم تحديد الموقع بنجاح. يمكنكِ تعديل العلامة إذا احتجتِ.';
             }
+
+            applicationForm?.addEventListener('submit', (event) => {
+                if (!latInput.value || !lngInput.value) {
+                    event.preventDefault();
+                    locationError.hidden = false;
+                    mapElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            });
 
             map.on('click', (event) => setLocation(event.latlng.lat, event.latlng.lng));
             marker.on('dragend', () => {

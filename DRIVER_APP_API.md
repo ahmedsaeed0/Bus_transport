@@ -17,14 +17,15 @@ The morning/evening period system was removed. Update the app before deploying a
 | `period` field in trip-status objects | present | **removed** |
 | `study_period` field on a student | present | **removed** |
 | `transport_period` object on a student | present | **removed** |
-| Trip times | came from `transport_period` | now `university_schedule` on the student |
+| University service | came from `transport_period` | now `university_service_types` on the student |
+| Timed university trips | not available | `transport_schedule` on each student; filter trips with `transport_schedule_id` |
 | Which students the driver sees | `payment_status = paid` only | `paid` **or** `deferred` (دفع آجل) |
 
 **Minimum change to keep working:** drop `&period=...` from the `/driver/trips` request, and stop reading
-`student.study_period` / `student.transport_period`. Read `student.university_schedule` instead:
+`student.study_period` / `student.transport_period`. Read `student.university_service_types` instead:
 
 ```json
-"university_schedule": { "outbound_time": "07:00", "return_time": "14:00" }
+"university_service_types": ["outbound", "return", "round_trip"]
 ```
 
 A student may now have `"payment_status": "deferred"` — this student **rides normally**. Treat
@@ -264,7 +265,7 @@ It sorts students by nearest pickup point based on the driver current GPS locati
 Protected.
 
 ```http
-GET /driver/trips?driver_latitude=15.5007&driver_longitude=32.5599&direction=outbound
+GET /driver/trips?driver_latitude=15.5007&driver_longitude=32.5599&direction=outbound&transport_schedule_id=12
 ```
 
 Query parameters:
@@ -323,10 +324,7 @@ Route:
       "name": "Student One",
       "phone": "01012345678",
       "university": "Default University",
-      "university_schedule": {
-        "outbound_time": "07:00",
-        "return_time": "14:00"
-      },
+      "university_service_types": ["outbound", "return", "round_trip"],
       "branch": "Main Branch",
       "area": "Area A",
       "driver": {
@@ -340,6 +338,12 @@ Route:
         }
       },
       "service_type": "round_trip",
+      "transport_schedule": {
+        "id": 12,
+        "outbound_time": "07:00",
+        "return_time": "14:00",
+        "display_name": "ذهاب 7:00 ص - عودة 2:00 م"
+      },
       "address": "Home address near landmark",
       "latitude": "15.5007000",
       "longitude": "32.5599000",
@@ -585,11 +589,46 @@ If the student is not assigned to this driver, not approved, not paid, or driver
 ## Important Implementation Notes
 
 - The app must send current GPS to `/driver/trips`.
-- The backend does not automatically decide current trip by time.
-- The app chooses `direction` only.
-- `university_schedule` contains the outbound/return times set by admin on the university.
+- The backend does not automatically decide current trip by the device clock.
+- The app chooses `direction` and the university `transport_schedule_id` selected by the driver.
+- Omitting `transport_schedule_id` keeps backward compatibility and returns all schedules for that direction.
+- `university_service_types` contains the transport options enabled by admin for the university.
 - `service_type` decides whether student appears in outbound, return, or both.
+- University branch coordinates are required. The return route starts from the saved branch latitude/longitude.
 - Use `/driver/trips`, not `/driver/students`, for the actual route list.
 - `distance_km` is already calculated by backend.
 - If `current_trip_status` is not null, show it in the card.
 - The driver can call the same status endpoint again; backend updates today's status for same student and direction.
+# Operational trip workflow (required for the new app)
+
+The driver app must use an operational `trip_id` so student statuses from different trips on the same day never mix.
+
+1. Load the driver's trip cards with `GET /driver/trips/available`.
+2. Start the selected card with `POST /driver/trips/start` and send the card's `transport_schedule_ids`, `university_branch_id`, and `direction`.
+3. Save the returned `trip_id` for the active trip screen.
+4. Load ordered students using `GET /driver/trips?...&trip_id={trip_id}`.
+5. Send `trip_id` and `direction` with every student status action.
+
+Example start request:
+
+```json
+{
+  "transport_schedule_ids": [12, 15],
+  "university_branch_id": 3,
+  "direction": "outbound"
+}
+```
+
+Example status request:
+
+```json
+{
+  "trip_id": 50,
+  "direction": "outbound",
+  "notes": ""
+}
+```
+
+The backend completes an outbound trip when every student is `arrived_at_university`, `absent`, or `not_found`. A return trip completes when every student is `dropped_off_home`, `absent`, or `not_found`.
+
+Schedules with the same university branch, direction, and time are merged into one card. This means an outbound-only student at 12:00 and a round-trip student whose outbound time is 12:00 appear together in the same operational trip.

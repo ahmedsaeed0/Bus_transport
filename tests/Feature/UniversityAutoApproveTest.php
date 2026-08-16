@@ -7,6 +7,7 @@ use App\Models\University;
 use App\Models\UniversityBranch;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Services\UniversityIntakeControl;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -20,10 +21,11 @@ function makeUniversity(bool $autoApprove, bool $deferredPayment): array
 {
     $university = University::create([
         'name' => 'جامعة السياسة',
-        'outbound_time' => '07:00',
-        'return_time' => '14:00',
+        'transport_service' => 'round_trip',
         'auto_approve' => $autoApprove,
         'deferred_payment' => $deferredPayment,
+        'automatic_intake_starts_at' => $autoApprove ? now()->subDay()->toDateString() : null,
+        'automatic_intake_ends_at' => $autoApprove ? now()->addDay()->toDateString() : null,
         'is_active' => true,
     ]);
 
@@ -128,7 +130,7 @@ test('university without auto approve leaves the application pending and unassig
         ->and($student->driver_id)->toBeNull();
 });
 
-test('deferred payment toggle works without auto approve', function () {
+test('deferred payment is only granted by the combined automatic intake option', function () {
     Storage::fake('public');
 
     [$university, $branch, $area] = makeUniversity(autoApprove: false, deferredPayment: true);
@@ -139,7 +141,85 @@ test('deferred payment toggle works without auto approve', function () {
     $student = Student::where('user_id', $user->id)->first();
 
     expect($student->application_status->value)->toBe('pending')
-        ->and($student->payment_status->value)->toBe('deferred');
+        ->and($student->payment_status->value)->toBe('unpaid');
+});
+
+test('automatic intake only applies inside the configured registration window', function () {
+    Storage::fake('public');
+
+    [$university, $branch, $area] = makeUniversity(autoApprove: true, deferredPayment: true);
+    $university->update([
+        'automatic_intake_starts_at' => now()->addDay()->toDateString(),
+        'automatic_intake_ends_at' => now()->addDays(5)->toDateString(),
+    ]);
+    $user = applyingStudent('0500000031');
+
+    submitApplication($user, $university, $branch, $area);
+
+    $student = Student::where('user_id', $user->id)->first();
+
+    expect($student->application_status->value)->toBe('pending')
+        ->and($student->payment_status->value)->toBe('unpaid')
+        ->and($student->driver_id)->toBeNull();
+});
+
+test('global control disables automatic approval and deferred payment for every university', function () {
+    Storage::fake('public');
+
+    [$university, $branch, $area] = makeUniversity(autoApprove: true, deferredPayment: true);
+    (new UniversityIntakeControl)->disableForAll();
+    makeDriverFor($university, '0500000032');
+    $user = applyingStudent('0500000033');
+
+    submitApplication($user, $university, $branch, $area);
+
+    $student = Student::where('user_id', $user->id)->first();
+    $university->refresh();
+
+    expect($university->auto_approve)->toBeFalse()
+        ->and($university->deferred_payment)->toBeFalse()
+        ->and($university->automatic_intake_starts_at)->toBeNull()
+        ->and($university->automatic_intake_ends_at)->toBeNull()
+        ->and($student->application_status->value)->toBe('pending')
+        ->and($student->payment_status->value)->toBe('unpaid')
+        ->and($student->driver_id)->toBeNull();
+});
+
+test('global control enables unconditional approval and deferred payment for every university', function () {
+    [$firstUniversity] = makeUniversity(autoApprove: false, deferredPayment: false);
+    $secondUniversity = University::create([
+        'name' => 'جامعة بفترة قديمة',
+        'auto_approve' => true,
+        'automatic_intake_starts_at' => now()->subYear(),
+        'automatic_intake_ends_at' => now()->subMonths(6),
+        'is_active' => true,
+    ]);
+
+    $control = new UniversityIntakeControl;
+    $control->enableForAll();
+
+    expect($control->isEnabledUnconditionallyForAll())->toBeTrue();
+
+    foreach ([$firstUniversity->refresh(), $secondUniversity->refresh()] as $university) {
+        expect($university->auto_approve)->toBeTrue()
+            ->and($university->deferred_payment)->toBeTrue()
+            ->and($university->automatic_intake_starts_at)->toBeNull()
+            ->and($university->automatic_intake_ends_at)->toBeNull()
+            ->and($university->hasAutomaticIntakeAt())->toBeTrue();
+    }
+});
+
+test('automatic intake without dates remains open all the time', function () {
+    $university = University::create([
+        'name' => 'جامعة قبول دائم',
+        'auto_approve' => true,
+        'automatic_intake_starts_at' => null,
+        'automatic_intake_ends_at' => null,
+        'is_active' => true,
+    ]);
+
+    expect($university->hasAutomaticIntakeAt(now()->subYears(5)))->toBeTrue()
+        ->and($university->hasAutomaticIntakeAt(now()->addYears(5)))->toBeTrue();
 });
 
 test('auto approve still accepts when every driver is full, leaving the driver unassigned', function () {

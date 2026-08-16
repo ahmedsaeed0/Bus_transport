@@ -68,8 +68,8 @@ class DatabaseSeeder extends Seeder
         University::firstOrCreate(
             ['name' => 'Default University'],
             [
-                'outbound_time' => '07:00',
-                'return_time' => '14:00',
+                'transport_service' => 'round_trip',
+                'available_service_types' => ['outbound', 'return', 'round_trip'],
                 'is_active' => true,
             ]
         );

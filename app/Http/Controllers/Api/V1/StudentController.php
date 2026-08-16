@@ -18,7 +18,7 @@ class StudentController extends Controller
      *
      * @var array<int, string>
      */
-    private const RELATIONS = ['user', 'university', 'branch', 'area', 'driver.user', 'driver.vehicle'];
+    private const RELATIONS = ['user', 'university', 'branch', 'area', 'transportSchedule', 'driver.user', 'driver.vehicle'];
 
     public function store(StoreStudentRequest $request): JsonResponse
     {

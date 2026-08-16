@@ -91,19 +91,19 @@ then `php artisan migrate --force && php artisan db:seed --force`. `mysql.exe` l
 A `User` (with `phone`, `user_type`: student/driver/admin) owns at most one `Student` or one
 `Driver`. A student applies for transport: picks `University` → `UniversityBranch` → `Area` →
 `service_type` (ذهاب / عودة / ذهاب وعودة), drops a map pin (`latitude`/`longitude`), uploads a
-landmark photo. **Departure and return times belong to the `University`** (`outbound_time` /
-`return_time`) — the student does not choose a time. The application moves
+landmark photo. Each `University` defines one or more `available_service_types` (outbound, return,
+round trip). The student service options are restricted to that university's selection. The application moves
 `draft|pending → approved|rejected|suspended` (`ApplicationStatus`) and carries `payment_status`
 (`paid|unpaid|deferred`). **Each `Driver` serves exactly one `University`.**
 
 **Approval is driven by the university, not by the admin clicking each row.** A `University` carries
-two independent switches — `auto_approve` and `deferred_payment` — applied by
+one combined automatic-intake switch with an optional registration date window, applied by
 [ApplicationIntake](app/Services/ApplicationIntake.php) the moment an application is *submitted*
 (web `store`, API `submit`). `auto_approve` sets the status to `approved` and assigns the
 least-loaded eligible driver via [DriverAssigner](app/Services/DriverAssigner.php); if every driver
 is full the application **stays approved with `driver_id = null`** (find them with the
-«مقبول بدون سائق» filter). `deferred_payment` starts the application at `deferred` instead of
-`unpaid`. The per-row buttons in the students table are the manual override for universities that
+«مقبول بدون سائق» filter). Eligible applications also start at `deferred` instead of `unpaid`.
+The per-row buttons in the students table are the manual override for universities that
 don't auto-approve.
 
 Drivers see their students whose payment is **`paid` or `deferred`** (never `unpaid`), ordered by

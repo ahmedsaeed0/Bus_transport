@@ -22,11 +22,13 @@ class ApplicationIntake
      */
     public function initialStateFor(?University $university): array
     {
+        $automaticIntake = $university?->hasAutomaticIntakeAt() ?? false;
+
         return [
-            'application_status' => $university?->auto_approve
+            'application_status' => $automaticIntake
                 ? ApplicationStatus::Approved
                 : ApplicationStatus::Pending,
-            'payment_status' => $university?->deferred_payment
+            'payment_status' => $automaticIntake
                 ? PaymentStatus::Deferred
                 : PaymentStatus::Unpaid,
         ];
@@ -40,7 +42,8 @@ class ApplicationIntake
     {
         $student->loadMissing('university');
 
-        if (! $student->university?->auto_approve || $student->driver_id) {
+        if (! $student->university?->hasAutomaticIntakeAt()
+            || $student->driver_id) {
             return null;
         }
 

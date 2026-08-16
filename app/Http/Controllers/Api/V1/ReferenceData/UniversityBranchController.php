@@ -22,8 +22,8 @@ class UniversityBranchController extends Controller
             'university_id' => ['required', 'integer', 'exists:universities,id'],
             'name' => ['required', 'string', 'max:255'],
             'address' => ['required', 'string'],
-            'latitude' => ['nullable', 'numeric'],
-            'longitude' => ['nullable', 'numeric'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
             'is_active' => ['sometimes', 'boolean'],
         ]);
 

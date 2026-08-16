@@ -2,6 +2,10 @@
 
 return [
 
+    'openstreetmap' => [
+        'url' => env('OPENSTREETMAP_URL', 'https://nominatim.openstreetmap.org'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

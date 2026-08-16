@@ -13,10 +13,13 @@ class StudentHomeController extends Controller
     {
         return view('student-auth.home', [
             'user' => Auth::user(),
-            'student' => Auth::user()?->student?->load(['university', 'branch', 'area', 'driver.user', 'driver.vehicle']),
+            'student' => Auth::user()?->student?->load(['university', 'branch', 'area', 'transportSchedule', 'driver.user', 'driver.vehicle']),
             'universities' => University::query()
                 ->where('is_active', true)
-                ->with(['branches' => fn ($query) => $query->where('is_active', true)->orderBy('name')])
+                ->with([
+                    'branches' => fn ($query) => $query->where('is_active', true)->orderBy('name'),
+                    'transportSchedules' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order')->orderBy('id'),
+                ])
                 ->orderBy('name')
                 ->get(),
             'areas' => Area::query()->where('is_active', true)->orderBy('name')->get(),

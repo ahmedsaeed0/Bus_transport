@@ -12,6 +12,7 @@ use App\Http\Resources\StudentResource;
 use App\Http\Resources\VehicleResource;
 use App\Models\Driver;
 use App\Models\Student;
+use App\Models\TripRun;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -40,7 +41,7 @@ class DriverDashboardController extends Controller
         }
 
         return response()->json([
-            'data' => StudentResource::collection(Student::query()->with(['user', 'university', 'branch', 'area', 'driver.user', 'driver.vehicle'])
+            'data' => StudentResource::collection(Student::query()->with(['user', 'university', 'branch', 'area', 'transportSchedule', 'driver.user', 'driver.vehicle'])
                 ->where('driver_id', $driver->id)
                 ->where('application_status', ApplicationStatus::Approved)
                 ->whereIn('payment_status', PaymentStatus::ridingValues())
@@ -55,6 +56,8 @@ class DriverDashboardController extends Controller
             'driver_latitude' => ['required', 'numeric'],
             'driver_longitude' => ['required', 'numeric'],
             'direction' => ['nullable', Rule::in(array_column(TripDirection::cases(), 'value'))],
+            'transport_schedule_id' => ['nullable', 'integer', 'exists:university_transport_schedules,id'],
+            'trip_id' => ['nullable', 'integer', 'exists:trip_runs,id'],
         ]);
 
         $driver = Driver::query()->where('user_id', $request->user()->id)->firstOrFail();
@@ -78,6 +81,7 @@ class DriverDashboardController extends Controller
             'driver_latitude' => ['required', 'numeric'],
             'driver_longitude' => ['required', 'numeric'],
             'direction' => ['required', Rule::in(array_column(TripDirection::cases(), 'value'))],
+            'transport_schedule_id' => ['nullable', 'integer', 'exists:university_transport_schedules,id'],
         ]);
 
         $driver = Driver::query()->where('user_id', $request->user()->id)->firstOrFail();
@@ -86,10 +90,15 @@ class DriverDashboardController extends Controller
             return response()->json(['message' => 'Driver is inactive.'], 403);
         }
 
+        $trip = isset($data['trip_id']) ? TripRun::query()->whereBelongsTo($driver)->findOrFail($data['trip_id']) : null;
+        if ($trip) {
+            $data['transport_schedule_ids'] = $trip->transport_schedule_ids ?? [$trip->transport_schedule_id];
+            $data['university_branch_id'] = $trip->university_branch_id;
+        }
         $students = $this->orderedTripStudents($driver, $data, $data['direction']);
 
         return response()->json([
-            'summary' => $this->tripSummary($students, $data['direction']),
+            'summary' => [...$this->tripSummary($students, $data['direction']), 'trip_id' => $trip?->id],
             'data' => StudentResource::collection($students),
         ]);
     }
@@ -102,17 +111,22 @@ class DriverDashboardController extends Controller
                 'university',
                 'branch',
                 'area',
+                'transportSchedule',
                 'driver.user',
                 'driver.vehicle',
                 'tripStatuses' => fn ($query) => $query
                     ->where('trip_date', now()->toDateString())
-                    ->where('direction', $direction),
+                    ->where('direction', $direction)
+                    ->when($data['trip_id'] ?? null, fn ($query, $tripId) => $query->where('trip_run_id', $tripId)),
             ])
             ->where('driver_id', $driver->id)
             ->where('application_status', ApplicationStatus::Approved)
             // مدفوع أو دفع آجل — الآجل يركب أيضًا
             ->whereIn('payment_status', PaymentStatus::ridingValues())
             ->whereIn('service_type', $this->serviceTypesForDirection($direction))
+            ->when($data['transport_schedule_id'] ?? null, fn ($query, $scheduleId) => $query->where('transport_schedule_id', $scheduleId))
+            ->when($data['transport_schedule_ids'] ?? null, fn ($query, $scheduleIds) => $query->whereIn('transport_schedule_id', array_filter($scheduleIds)))
+            ->when($data['university_branch_id'] ?? null, fn ($query, $branchId) => $query->where('university_branch_id', $branchId))
             ->get()
             ->map(function (Student $student) use ($data, $direction): Student {
                 $pickupPoint = $this->pickupPoint($student, $direction);
@@ -179,6 +193,10 @@ class DriverDashboardController extends Controller
         return [
             'direction' => $direction,
             'students_count' => $students->count(),
+            'transport_schedule' => $students->first()?->transportSchedule ? [
+                'id' => $students->first()->transportSchedule->id,
+                'display_name' => $students->first()->transportSchedule->displayName(),
+            ] : null,
         ];
     }
 

@@ -8,12 +8,14 @@ use App\Enums\ServiceType;
 use App\Models\Driver;
 use App\Models\Student;
 use App\Models\UniversityBranch;
+use App\Models\UniversityTransportSchedule;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Html;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\HtmlString;
@@ -33,6 +35,7 @@ class StudentForm
                     ->label('الجامعة')
                     ->relationship('university', 'name')
                     ->searchable()
+                    ->live()
                     ->required(),
                 Select::make('university_branch_id')
                     ->label('فرع الجامعة')
@@ -58,6 +61,16 @@ class StudentForm
                     ->options(ServiceType::class)
                     ->default('outbound')
                     ->required(),
+                Select::make('transport_schedule_id')
+                    ->label('موعد الترحيل')
+                    ->options(fn (Get $get) => UniversityTransportSchedule::query()
+                        ->where('university_id', $get('university_id'))
+                        ->where('is_active', true)
+                        ->orderBy('sort_order')
+                        ->get()
+                        ->mapWithKeys(fn (UniversityTransportSchedule $schedule) => [$schedule->id => $schedule->displayName()]))
+                    ->searchable()
+                    ->nullable(),
                 Textarea::make('address')
                     ->label('العنوان / وصف البيت')
                     ->required()

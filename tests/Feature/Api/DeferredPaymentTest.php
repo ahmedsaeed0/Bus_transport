@@ -21,8 +21,7 @@ function makeDeferredScenario(string $paymentStatus): array
 {
     $university = University::create([
         'name' => 'جامعة الاختبار',
-        'outbound_time' => '07:00',
-        'return_time' => '14:00',
+        'transport_service' => 'round_trip',
         'is_active' => true,
     ]);
 

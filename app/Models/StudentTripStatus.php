@@ -11,6 +11,7 @@ class StudentTripStatus extends Model
 {
     protected $fillable = [
         'student_id',
+        'trip_run_id',
         'driver_id',
         'trip_date',
         'direction',
@@ -28,6 +29,11 @@ class StudentTripStatus extends Model
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class);
+    }
+
+    public function tripRun(): BelongsTo
+    {
+        return $this->belongsTo(TripRun::class);
     }
 
     public function driver(): BelongsTo

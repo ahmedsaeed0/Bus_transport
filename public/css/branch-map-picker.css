@@ -1,0 +1,12 @@
+.branch-map-picker { display: grid; gap: .75rem; direction: rtl; }
+.branch-map-search { padding: .85rem; border: 1px solid rgba(156, 163, 175, .35); border-radius: .75rem; }
+.branch-map-row { display: flex; align-items: stretch; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.branch-map-input { flex: 1 1 320px; min-width: 220px; width: 100%; padding: .7rem .85rem; border: 1px solid rgba(156, 163, 175, .45); border-radius: .6rem; background: transparent; }
+.branch-map-button { padding: .7rem 1rem; border: 1px solid rgba(156, 163, 175, .45); border-radius: .6rem; font-weight: 600; cursor: pointer; }
+.branch-map-button:disabled { cursor: not-allowed; opacity: .5; }
+.branch-map-results { max-height: 16rem; overflow-y: auto; border: 1px solid rgba(156, 163, 175, .35); border-radius: .75rem; }
+.branch-map-result { display: block; width: 100%; padding: .85rem; border-bottom: 1px solid rgba(156, 163, 175, .25); text-align: right; cursor: pointer; }
+.branch-map-result:hover { background: rgba(245, 158, 11, .12); }
+.branch-map-canvas-wrap { position: relative; width: 100%; min-height: 420px; overflow: hidden; border: 1px solid rgba(156, 163, 175, .35); border-radius: .75rem; }
+.branch-map-canvas { width: 100%; height: 420px; min-height: 420px; }
+.branch-map-status { position: absolute; z-index: 500; inset: 0; display: grid; place-items: center; padding: 1rem; background: rgba(17, 24, 39, .08); font-weight: 600; text-align: center; }

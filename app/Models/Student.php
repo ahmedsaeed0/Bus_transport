@@ -18,6 +18,7 @@ class Student extends Model
         'area_id',
         'driver_id',
         'service_type',
+        'transport_schedule_id',
         'address',
         'latitude',
         'longitude',
@@ -49,6 +50,11 @@ class Student extends Model
     public function branch(): BelongsTo
     {
         return $this->belongsTo(UniversityBranch::class, 'university_branch_id');
+    }
+
+    public function transportSchedule(): BelongsTo
+    {
+        return $this->belongsTo(UniversityTransportSchedule::class, 'transport_schedule_id');
     }
 
     public function area(): BelongsTo

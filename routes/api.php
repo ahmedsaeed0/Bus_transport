@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\Admin\StudentAdminController;
 use App\Http\Controllers\Api\V1\Driver\DriverAuthController;
 use App\Http\Controllers\Api\V1\Driver\DriverDashboardController;
 use App\Http\Controllers\Api\V1\Driver\DriverTripController;
+use App\Http\Controllers\Api\V1\Driver\DriverTripRunController;
 use App\Http\Controllers\Api\V1\Finance\PaymentController;
 use App\Http\Controllers\Api\V1\Management\DriverController;
 use App\Http\Controllers\Api\V1\Management\StudentAssignmentController;
@@ -47,6 +48,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/students', [DriverDashboardController::class, 'students']);
             Route::get('/students/nearest', [DriverDashboardController::class, 'nearest']);
             Route::get('/trips', [DriverDashboardController::class, 'trips']);
+            Route::get('/trips/available', [DriverTripRunController::class, 'available']);
+            Route::post('/trips/start', [DriverTripRunController::class, 'start']);
             Route::post('/students/{student}/picked-up', fn (DriverTripController $controller, Request $request, Student $student) => $controller->mark($request, $student, 'picked-up'));
             Route::post('/students/{student}/arrived-at-university', fn (DriverTripController $controller, Request $request, Student $student) => $controller->mark($request, $student, 'arrived-at-university'));
             Route::post('/students/{student}/picked-up-from-university', fn (DriverTripController $controller, Request $request, Student $student) => $controller->mark($request, $student, 'picked-up-from-university'));

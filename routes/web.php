@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\BranchMapSearchController;
 use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\StudentApplicationWebController;
 use App\Http\Controllers\StudentHomeController;
@@ -15,6 +16,14 @@ Route::prefix(config('panel.path'))->group(function () {
     Route::get('/login', [AdminAuthController::class, 'showLogin'])->name('filament.admin.auth.login');
     Route::post('/login', [AdminAuthController::class, 'login'])->name('admin.login.custom.submit');
 });
+
+Route::middleware(['auth', 'throttle:30,1'])
+    ->prefix(config('panel.path').'/map')
+    ->name('admin.map.')
+    ->group(function () {
+        Route::get('/search', [BranchMapSearchController::class, 'search'])->name('search');
+        Route::get('/reverse', [BranchMapSearchController::class, 'reverse'])->name('reverse');
+    });
 
 Route::get('/', [StudentWebAuthController::class, 'showLogin'])->name('student.login');
 Route::get('/register', [StudentWebAuthController::class, 'showRegister'])->name('student.register');

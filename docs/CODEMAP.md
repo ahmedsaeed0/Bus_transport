@@ -32,7 +32,8 @@ permissions, admin, default university with its transport times).
 
 | Concern | Where |
 | --- | --- |
-| University policy (`auto_approve`, `deferred_payment`) applied on submit | [Services/ApplicationIntake.php](../app/Services/ApplicationIntake.php) |
+| University automatic intake + registration window applied on submit | [Services/ApplicationIntake.php](../app/Services/ApplicationIntake.php) |
+| Bulk enable/disable for every current university | [Filament/Pages/Dashboard.php](../app/Filament/Pages/Dashboard.php), [UniversityIntakeControl.php](../app/Services/UniversityIntakeControl.php) |
 | Eligible drivers + pick-least-loaded + dropdown labels | [Services/DriverAssigner.php](../app/Services/DriverAssigner.php) |
 | Capacity check | `Driver::hasCapacityFor()` in [Driver.php](../app/Models/Driver.php) |
 | Manual per-row buttons (override) | [Tables/StudentsTable.php](../app/Filament/Resources/Students/Tables/StudentsTable.php) |
@@ -40,8 +41,9 @@ permissions, admin, default university with its transport times).
 
 `auto_approve` → status `approved` + least-loaded eligible driver; if none has capacity the student
 stays **approved with no driver** (filter «مقبول بدون سائق» in the students table).
-`deferred_payment` → new applications start at `deferred` instead of `unpaid`. The switches are
-independent: either, both, or neither.
+With no dates, the combined option is always open. With start/end dates, it only applies inside the
+window. The dashboard bulk action overwrites every current university: enable means unconditional
+approval + deferred payment, while disable turns both off.
 
 Blade:
 
@@ -165,7 +167,8 @@ students           user_id→users, university_id, university_branch_id, area_id
                    application_status, rejection_reason?, payment_status(paid|unpaid|deferred)
 drivers            user_id→users, university_id?, status
 vehicles           driver_id→drivers (unique), plate_number, vehicle_type, color, capacity=13, status
-universities       name, outbound_time?, return_time?, auto_approve, deferred_payment, is_active
+universities       name, available_service_types[], auto_approve, automatic_intake_starts_at?,
+                   automatic_intake_ends_at?, is_active
 university_branches university_id, name, address, latitude?, longitude?, is_active
 areas              name, is_active
 student_trip_statuses student_id, driver_id, trip_date, direction, status, notes?,

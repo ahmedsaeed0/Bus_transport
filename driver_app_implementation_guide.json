@@ -1,0 +1,293 @@
+{
+  "document": {
+    "title": "Driver App Implementation Guide",
+    "language": "ar",
+    "api_version": "v1",
+    "base_url_local": "http://127.0.0.1:9090/api/v1",
+    "purpose": "دليل تنفيذ تطبيق السائق وربطه بنظام رحلات ترحيل الطالبات"
+  },
+  "authentication": {
+    "type": "Bearer Token",
+    "headers": {
+      "Accept": "application/json",
+      "Content-Type": "application/json",
+      "Authorization": "Bearer {token}"
+    },
+    "flow": [
+      {
+        "step": 1,
+        "screen": "إدخال رقم الهاتف",
+        "method": "POST",
+        "endpoint": "/driver/auth/request-otp",
+        "body": { "phone": "01000000001" }
+      },
+      {
+        "step": 2,
+        "screen": "إدخال رمز التحقق",
+        "method": "POST",
+        "endpoint": "/driver/auth/verify-otp",
+        "body": { "phone": "01000000001", "otp": "123456" },
+        "action": "احفظ token بشكل آمن بعد نجاح التحقق"
+      },
+      {
+        "step": 3,
+        "screen": "تسجيل الخروج",
+        "method": "POST",
+        "endpoint": "/driver/auth/logout",
+        "action": "احذف token والبيانات الحساسة من الجهاز"
+      }
+    ]
+  },
+  "app_screens": [
+    {
+      "id": "splash",
+      "name": "شاشة البداية",
+      "behavior": "إذا كان token موجودًا انتقل للرئيسية، وإلا انتقل لتسجيل الدخول"
+    },
+    {
+      "id": "login",
+      "name": "تسجيل الدخول",
+      "endpoints": ["/driver/auth/request-otp", "/driver/auth/verify-otp"]
+    },
+    {
+      "id": "home",
+      "name": "الرئيسية",
+      "endpoints": ["/driver/me", "/driver/vehicle", "/driver/trips/available"],
+      "shows": ["اسم السائق", "بيانات المركبة", "رحلات اليوم", "عدد الطالبات لكل رحلة"]
+    },
+    {
+      "id": "trip_details",
+      "name": "تفاصيل الرحلة",
+      "shows": ["الجامعة", "الفرع", "الاتجاه", "الوقت", "عدد الطالبات", "زر بدء الرحلة"]
+    },
+    {
+      "id": "active_trip",
+      "name": "الرحلة النشطة",
+      "shows": ["قائمة الطالبات مرتبة حسب الأقرب", "الخريطة", "حالة كل طالبة", "أزرار تحديث الحالة"]
+    },
+    {
+      "id": "student_details",
+      "name": "تفاصيل الطالبة",
+      "shows": ["الاسم", "الهاتف", "العنوان", "صورة المنزل أو المعلم", "الموقع", "المسافة", "أزرار الحالة"]
+    },
+    {
+      "id": "trip_summary",
+      "name": "ملخص الرحلة",
+      "shows": ["العدد الكلي", "ركبن", "وصلن", "الغائبات", "لم يتم العثور عليهن"]
+    }
+  ],
+  "startup_requests": [
+    { "method": "GET", "endpoint": "/driver/me", "purpose": "بيانات حساب السائق" },
+    { "method": "GET", "endpoint": "/driver/vehicle", "purpose": "بيانات المركبة" },
+    { "method": "GET", "endpoint": "/driver/trips/available", "purpose": "بطاقات رحلات السائق المتاحة اليوم" }
+  ],
+  "available_trips": {
+    "method": "GET",
+    "endpoint": "/driver/trips/available",
+    "grouping_rule": "يتم دمج الطالبات في بطاقة واحدة حسب فرع الجامعة والاتجاه والوقت، حتى إذا اختلف نوع الخدمة أو transport_schedule_id",
+    "example_response": {
+      "data": [
+        {
+          "university_id": 1,
+          "university": "جامعة طيبة",
+          "university_branch_id": 3,
+          "branch": "فرع العزيزية",
+          "transport_schedule_ids": [12, 15],
+          "direction": "outbound",
+          "scheduled_time": "12:00",
+          "students_count": 8
+        }
+      ]
+    },
+    "ui_rule": "لا تعرض transport_schedule_ids للسائق؛ اعرض الجامعة والفرع والاتجاه والوقت وعدد الطالبات فقط"
+  },
+  "start_trip": {
+    "method": "POST",
+    "endpoint": "/driver/trips/start",
+    "body": {
+      "transport_schedule_ids": [12, 15],
+      "university_branch_id": 3,
+      "direction": "outbound"
+    },
+    "example_response": {
+      "message": "Trip started.",
+      "data": {
+        "trip_id": 50,
+        "direction": "outbound",
+        "trip_date": "2026-08-09",
+        "scheduled_time": "12:00",
+        "students_count": 8
+      }
+    },
+    "important": "احفظ trip_id في حالة الرحلة النشطة وأرسله في جميع طلبات الرحلة والحالات"
+  },
+  "load_active_trip": {
+    "method": "GET",
+    "endpoint": "/driver/trips",
+    "query": {
+      "trip_id": 50,
+      "direction": "outbound",
+      "driver_latitude": 24.4700,
+      "driver_longitude": 39.6100
+    },
+    "purpose": "إرجاع طالبات الرحلة فقط، مرتبات حسب أقرب نقطة استلام",
+    "refresh_when": ["بعد بدء الرحلة", "بعد كل تحديث حالة", "عند السحب للتحديث", "بعد عودة التطبيق من الخلفية"]
+  },
+  "student_response_fields": {
+    "id": "رقم الطالبة المستخدم في endpoints الحالات",
+    "name": "اسم الطالبة",
+    "phone": "رقم الهاتف",
+    "university": "اسم الجامعة",
+    "branch": "اسم الفرع",
+    "service_type": "outbound أو return أو round_trip",
+    "address": "عنوان المنزل",
+    "latitude": "خط عرض المنزل",
+    "longitude": "خط طول المنزل",
+    "landmark_image_path": "مسار صورة المنزل أو المعلم، ويضاف قبله BASE_HOST/storage/",
+    "transport_schedule": "بيانات موعد الترحيل",
+    "distance_km": "المسافة من موقع السائق إلى نقطة الاستلام",
+    "route": "بداية ونهاية مسار الطالبة حسب الاتجاه",
+    "current_trip_status": "الحالة الحالية داخل الرحلة"
+  },
+  "outbound_workflow": {
+    "direction": "outbound",
+    "route": "موقع السائق ثم منازل الطالبات ثم فرع الجامعة",
+    "status_sequence": ["pending", "picked_up", "arrived_at_university"],
+    "buttons": [
+      {
+        "label": "تم ركوب الطالبة",
+        "method": "POST",
+        "endpoint": "/driver/students/{student_id}/picked-up",
+        "body": { "trip_id": 50, "direction": "outbound", "notes": "" }
+      },
+      {
+        "label": "تم الوصول إلى الجامعة",
+        "method": "POST",
+        "endpoint": "/driver/students/{student_id}/arrived-at-university",
+        "body": { "trip_id": 50, "direction": "outbound", "notes": "" }
+      },
+      {
+        "label": "غائبة",
+        "method": "POST",
+        "endpoint": "/driver/students/{student_id}/absent",
+        "body": { "trip_id": 50, "direction": "outbound", "notes": "الطالبة لم ترد" }
+      },
+      {
+        "label": "لم يتم العثور عليها",
+        "method": "POST",
+        "endpoint": "/driver/students/{student_id}/not-found",
+        "body": { "trip_id": 50, "direction": "outbound", "notes": "العنوان غير واضح" }
+      }
+    ],
+    "trip_completion": "تكتمل الرحلة تلقائيًا عندما تصبح كل الطالبات وصلت الجامعة أو غائبة أو لم يتم العثور عليها"
+  },
+  "return_workflow": {
+    "direction": "return",
+    "route": "فرع الجامعة ثم منازل الطالبات",
+    "status_sequence": ["pending", "picked_up_from_university", "dropped_off_home"],
+    "buttons": [
+      {
+        "label": "تم استلام الطالبة من الجامعة",
+        "method": "POST",
+        "endpoint": "/driver/students/{student_id}/picked-up-from-university",
+        "body": { "trip_id": 51, "direction": "return", "notes": "" }
+      },
+      {
+        "label": "تم توصيل الطالبة إلى المنزل",
+        "method": "POST",
+        "endpoint": "/driver/students/{student_id}/dropped-off-home",
+        "body": { "trip_id": 51, "direction": "return", "notes": "" }
+      },
+      {
+        "label": "غائبة",
+        "method": "POST",
+        "endpoint": "/driver/students/{student_id}/absent",
+        "body": { "trip_id": 51, "direction": "return", "notes": "" }
+      },
+      {
+        "label": "لم يتم العثور عليها",
+        "method": "POST",
+        "endpoint": "/driver/students/{student_id}/not-found",
+        "body": { "trip_id": 51, "direction": "return", "notes": "" }
+      }
+    ],
+    "trip_completion": "تكتمل الرحلة تلقائيًا عندما تصبح كل الطالبات وصلن المنزل أو غائبة أو لم يتم العثور عليها"
+  },
+  "status_ui_mapping": {
+    "pending": { "ar": "في الانتظار", "color": "gray" },
+    "picked_up": { "ar": "ركبت", "color": "blue" },
+    "arrived_at_university": { "ar": "وصلت الجامعة", "color": "green" },
+    "picked_up_from_university": { "ar": "ركبت من الجامعة", "color": "blue" },
+    "dropped_off_home": { "ar": "وصلت المنزل", "color": "green" },
+    "absent": { "ar": "غائبة", "color": "orange" },
+    "not_found": { "ar": "لم يتم العثور عليها", "color": "red" }
+  },
+  "service_type_rules": {
+    "outbound": "تظهر الطالبة في رحلات الذهاب فقط",
+    "return": "تظهر الطالبة في رحلات العودة فقط",
+    "round_trip": "تظهر الطالبة في رحلة الذهاب ورحلة العودة حسب الوقت المحدد"
+  },
+  "map_rules": {
+    "outbound_pickup": "استخدم إحداثيات منزل الطالبة",
+    "outbound_destination": "استخدم إحداثيات فرع الجامعة",
+    "return_pickup": "استخدم إحداثيات فرع الجامعة",
+    "return_destination": "استخدم إحداثيات منزل الطالبة",
+    "recommended": "استخدم route الموجود في استجابة الطالبة ولا تعكس النقاط داخل التطبيق يدويًا"
+  },
+  "image_url": {
+    "field": "landmark_image_path",
+    "formula": "{base_host}/storage/{landmark_image_path}",
+    "example": "http://127.0.0.1:9090/storage/student-landmarks/file.png"
+  },
+  "error_handling": {
+    "401": "token غير صالح؛ احذف الجلسة وانتقل لتسجيل الدخول",
+    "403": "السائق غير نشط أو الطالبة/الرحلة غير مسندة له",
+    "404": "العنصر غير موجود",
+    "422": "بيانات الطلب غير صحيحة؛ اعرض رسالة validation القادمة من API",
+    "500": "خطأ خادم؛ لا تغيّر الحالة محليًا واعرض زر إعادة المحاولة",
+    "network_error": "احتفظ بالشاشة الحالية واعرض عدم وجود اتصال، ولا تعتبر الحالة ناجحة قبل استجابة API"
+  },
+  "implementation_rules": [
+    "لا تسمح للسائق باختيار transport_schedule_id يدويًا؛ استخدم بطاقة الرحلة القادمة من API",
+    "لا تخلط طالبات رحلتين مختلفتين حتى لو كانتا في اليوم نفسه",
+    "أرسل trip_id مع كل زر حالة",
+    "أرسل direction مع كل زر حالة",
+    "لا تغيّر حالة الطالبة نهائيًا في الواجهة قبل نجاح طلب API",
+    "بعد نجاح الحالة أعد جلب الرحلة لتحديث الترتيب والملخص",
+    "عطّل زر الحالة أثناء إرسال الطلب لمنع الضغط المكرر",
+    "اعرض confirmation قبل تسجيل غائبة أو لم يتم العثور عليها",
+    "لا تعرض رحلة العودة لطالبة خدمتها outbound فقط",
+    "لا تعرض رحلة الذهاب لطالبة خدمتها return فقط"
+  ],
+  "admin_monitoring": {
+    "url_local": "http://127.0.0.1:9090/admin/trip-runs",
+    "shows": ["كل الرحلات", "السائق", "الجامعة", "الفرع", "الوقت", "الاتجاه", "العدد الكلي", "ركبن", "وصلن الجامعة", "وصلن المنزل", "الغائبات", "لم يتم العثور عليهن", "تفاصيل كل طالبة"]
+  },
+  "recommended_development_order": [
+    "تنفيذ تسجيل الدخول وحفظ token",
+    "تنفيذ الصفحة الرئيسية وبيانات السائق والمركبة",
+    "تنفيذ قائمة الرحلات المتاحة",
+    "تنفيذ بدء الرحلة وحفظ trip_id",
+    "تنفيذ قائمة طالبات الرحلة والخريطة",
+    "تنفيذ أزرار حالات الذهاب",
+    "تنفيذ أزرار حالات العودة",
+    "تنفيذ ملخص الرحلة",
+    "تنفيذ معالجة الأخطاء وإعادة المحاولة",
+    "اختبار رحلة ذهاب كاملة ثم رحلة عودة كاملة"
+  ],
+  "acceptance_tests": [
+    "طالبة ذهاب فقط الساعة 12 وطالبة ذهاب وعودة وذهابها الساعة 12 تظهران في بطاقة ذهاب واحدة",
+    "طالبة الذهاب فقط لا تظهر في رحلة العودة",
+    "بعد بدء الرحلة يرجع trip_id",
+    "زر تم ركوب الطالبة يغيّر الحالة إلى picked_up",
+    "زر تم الوصول إلى الجامعة يغيّر الحالة إلى arrived_at_university",
+    "رحلة العودة تستخدم picked_up_from_university ثم dropped_off_home",
+    "الحالة لا تُقبل إذا كان trip_id لا يخص السائق أو الطالبة",
+    "لوحة الإدارة تعرض الأعداد وتفاصيل الطالبات بصورة صحيحة"
+  ],
+  "related_files": {
+    "detailed_markdown": "DRIVER_APP_API.md",
+    "general_api": "API_DOCUMENTATION.md",
+    "postman_collection": "driver_app_postman_collection.json"
+  }
+}

@@ -12,7 +12,7 @@ The morning/evening period system was removed and payment gained a third state.
 | `transport_period_id` in the application body | accepted | **removed** |
 | `study_period` in the application body | required | **removed** |
 | `study_period` / `transport_period` in responses | present | **removed** |
-| Trip times | `transport_period` object | `university_schedule` on the student |
+| University service | fixed trip periods | `university_service_types` on the student |
 | `period` param on driver trip endpoints | required / optional | **removed** |
 | `period` in trip-status objects | present | **removed** |
 | `payment_status` | `paid` \| `unpaid` | `paid` \| `unpaid` \| **`deferred`** |
@@ -21,12 +21,13 @@ The morning/evening period system was removed and payment gained a third state.
 **`deferred` (دفع آجل)** means the student rides while the amount is still owed. The driver
 endpoints treat `deferred` exactly like `paid`; only `unpaid` students are withheld.
 
-The student now picks **only** `service_type` (ذهاب / عودة / ذهاب وعودة). Departure and return
-times are a property of the chosen university and are returned as `university_schedule`.
+The student now picks `transport_schedule_id` when the university has configured timed schedules.
+The backend derives `service_type` from that schedule. Legacy universities without schedules may still send
+`service_type` directly.
 
 ---
 
-Last updated: 2026-08-01
+Last updated: 2026-08-08
 
 Base URL examples:
 
@@ -101,7 +102,17 @@ Response:
     {
       "id": 1,
       "name": "Default University",
-      "is_active": true,
+      "available_service_types": ["outbound", "return", "round_trip"],
+      "transport_schedules": [
+        {
+          "id": 12,
+          "service_type": "round_trip",
+          "label": "الفترة الصباحية",
+          "outbound_time": "07:00",
+          "return_time": "14:00",
+          "display_name": "الفترة الصباحية — ذهاب 7:00 ص - عودة 2:00 م"
+        }
+      ],
       "branches": []
     }
   ]
@@ -131,6 +142,9 @@ Response includes branch location when saved:
   ]
 }
 ```
+
+Branch `latitude` and `longitude` are required when creating new branches because the driver return
+route starts at the university branch. Admins can search OpenStreetMap from the branch form to fill them.
 
 ### Get areas
 
@@ -275,7 +289,7 @@ Body:
   "university_id": 1,
   "university_branch_id": 1,
   "area_id": 1,
-  "service_type": "round_trip",
+  "transport_schedule_id": 12,
   "address": "Home near landmark",
   "latitude": 15.5007,
   "longitude": 32.5599,
@@ -286,6 +300,9 @@ Body:
 
 Notes:
 
+- `transport_schedule_id` is required when the selected university has active schedules.
+- The schedule must be active and belong to `university_id`; `service_type` is derived by the backend.
+- For a legacy university with no schedules, send `service_type` instead.
 - `landmark_image_path` in this API expects an already uploaded path. The current web form uploads the image through Blade, not through a mobile upload API yet.
 
 Response:
@@ -430,7 +447,7 @@ This is a general list and is not distance-sorted.
 This is the main endpoint for the driver mobile app.
 
 ```http
-GET /driver/trips?driver_latitude=15.5007&driver_longitude=32.5599&direction=outbound
+GET /driver/trips?driver_latitude=15.5007&driver_longitude=32.5599&direction=outbound&transport_schedule_id=12
 ```
 
 Query params:
@@ -446,6 +463,7 @@ Logic:
 - `service_type = outbound` appears only in outbound.
 - `service_type = return` appears only in return.
 - `service_type = round_trip` appears in both.
+- `transport_schedule_id` is optional. Send it to return only the students assigned to that exact timed trip.
 
 Response:
 
@@ -718,3 +736,6 @@ Optional filters depend on backend validation:
 - The driver app should send GPS location every time it loads or refreshes the trip list.
 - If `direction=return`, sort is based on university branch pickup point.
 - If `direction=outbound`, sort is based on student home pickup point.
+# Driver operational trips
+
+Use `GET /driver/trips/available` to display today's grouped trip cards. Start a card using `POST /driver/trips/start` with the returned `transport_schedule_ids`, `university_branch_id`, and `direction`. The response returns `trip_id`; send it when loading `/driver/trips` and with every driver student-status action. Cards are grouped by university branch, direction, and time, so different service types sharing the same actual trip are shown together.
